@@ -92,6 +92,8 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
 .muted{color:var(--mute)}.hide{display:none!important}
 label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld input,label.fld select{margin-top:4px;font-weight:400}
 .aibox{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+#lock{display:none;max-width:460px;margin:clamp(20px,6vh,70px) auto}body.locked #lock{display:block}body.locked main .view,body.locked nav{display:none!important}
+#lock input{font-size:18px;letter-spacing:.08em}
 .pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--soft);color:var(--blue)}
 .prose{max-width:760px}.prose li{margin:4px 0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -112,6 +114,18 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
 </header>
 
 <main>
+<section id="lock" aria-labelledby="locktitle">
+  <div class="card">
+    <h2 id="locktitle">Accès réservé</h2>
+    <p>Cet outil est réservé à l'équipe IJC. Entrez le code d'accès qui vous a été communiqué.</p>
+    <form id="lockform">
+      <label class="fld">Code d'accès<input type="password" id="lockcode" autocomplete="current-password" autocapitalize="characters" spellcheck="false" required></label>
+      <label class="chk"><input type="checkbox" id="lockremember" checked><span>Se souvenir du code sur cet appareil</span></label>
+      <button class="btn" id="lockbtn">Déverrouiller</button>
+    </form>
+    <p class="note" id="lockmsg" aria-live="polite"></p>
+  </div>
+</section>
 <!-- ======================= RELIRE ======================= -->
 <section id="v-relire" class="view on">
   <div class="grid2">
@@ -132,6 +146,7 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
       <label class="chk"><input type="checkbox" id="o-ref" checked><span><b>Comparer aux anciens livrables IJC</b><br><span class="note" id="refcount">Base de référence : chargement…</span></span></label>
       <button class="btn" id="go" disabled>Lancer la relecture</button>
       <p class="note hide" id="noai"></p>
+      <p class="hide" id="relockrow"><button class="btn small ghost" id="relock">Verrouiller cet appareil</button></p>
       <div id="aicard" class="aibox hide">
         <h3>Moteur IA <span class="pill" id="aipill">non configuré</span></h3>
         <label class="fld">Service
@@ -578,6 +593,31 @@ async function saveFile(name,data){
 const saveErr=e=>e?.code==="declined"?"Téléchargement annulé.":"Téléchargement impossible : "+(e?.message||e?.code||e);
 
 /* ======================================================================
+   Access code: site-config.json holds the Gemini key encrypted with the team's access code
+   (AES-GCM, key derived with PBKDF2). Without the code the encrypted key is useless.
+   ====================================================================== */
+const normCode=c=>String(c).trim().toUpperCase().replace(/\s+/g,"");
+async function unlockKey(code,box){
+  const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)), enc=new TextEncoder();
+  const base=await crypto.subtle.importKey("raw",enc.encode(normCode(code)),"PBKDF2",false,["deriveKey"]);
+  const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(box.salt),iterations:box.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b(box.iv)},k,b(box.ct)));
+}
+function startLocked(key){AI=makeGemini(key,SITE.geminiModel);updateAiUi();document.body.classList.remove("locked");$("#relockrow").classList.remove("hide");route()}
+function setupLock(){
+  const box=SITE.locked, saved=LS.get("ijc-unlocked");
+  if(saved&&saved.ct===box.ct&&saved.key){startLocked(saved.key);return}   // a new key or code invalidates the saved one
+  document.body.classList.add("locked"); setTimeout(()=>$("#lockcode").focus(),50);
+}
+$("#lockform").addEventListener("submit",async ev=>{ev.preventDefault();const m=$("#lockmsg"),btn=$("#lockbtn");btn.disabled=true;m.textContent="Vérification…";
+  try{const key=await unlockKey($("#lockcode").value,SITE.locked);
+    if($("#lockremember").checked) LS.set("ijc-unlocked",{ct:SITE.locked.ct,key}); else localStorage.removeItem?.("ijc-unlocked");
+    $("#lockcode").value="";m.textContent="";startLocked(key)}
+  catch(e){m.textContent=window.crypto?.subtle?"Code incorrect.":"Ce navigateur ne peut pas déverrouiller l'outil : ouvrez le site en https."}
+  btn.disabled=false});
+$("#relock").addEventListener("click",()=>{try{localStorage.removeItem("ijc-unlocked")}catch(e){}AI=null;updateAiUi();$("#relockrow").classList.add("hide");document.body.classList.add("locked")});
+
+/* ======================================================================
    AI calls (Claude in claude.ai, otherwise the configured engine)
    ====================================================================== */
 function parseJSON(text){let t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```\s*$/,"");const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Réponse de l'IA illisible (JSON attendu).");return JSON.parse(t.slice(a,b+1))}
@@ -977,6 +1017,7 @@ addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
   if(!IN_CLAUDE){
     try{const r=await fetch("site-config.json",{cache:"no-store"});if(r.ok)SITE=await r.json()}catch(e){}
     try{await IDB.open();await loadLocal()}catch(e){renderRefs()}
+    if(SITE.locked?.ct){setupLock();return}
     $("#aicard").classList.remove("hide"); fillAiForm(); AI=engineFrom(aiSettings()); updateAiUi(); return;
   }
   const [s,d,dl,u]=await Promise.all(["sample","db","downloads","user"].map(n=>c.use(n).catch(()=>null)));

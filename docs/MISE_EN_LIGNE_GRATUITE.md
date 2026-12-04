@@ -20,7 +20,24 @@ Ensuite, chaque modification poussée sur `main` met le site à jour automatique
 
 Sans moteur IA, le site contrôle déjà la **charte IJC** et l'**orthographe** (via LanguageTool). L'**analyse de fond** demande l'un des moteurs ci-dessous.
 
-## 2. Choisir le moteur IA
+## 2. Accès par code (configuration actuelle)
+
+Le site est **verrouillé par un code d'accès**. La clé Gemini est enregistrée **chiffrée** dans [`web/site-config.json`](../web/site-config.json) : sans le code, elle est illisible, même si le dépôt est public. Quand quelqu'un saisit le bon code, son navigateur déchiffre la clé, et l'outil fonctionne sans autre réglage. Le code est mémorisé sur l'appareil, et le bouton « Verrouiller cet appareil » l'efface.
+
+Pour **changer la clé ou le code**, avec Node.js installé :
+
+```bash
+GEMINI_API_KEY="la-clé" node scripts/lock_key.mjs                          # génère un nouveau code
+GEMINI_API_KEY="la-clé" ACCESS_CODE="IJC-XXXX-XXXX-XXXX" node scripts/lock_key.mjs   # ou impose un code
+```
+
+Il faut ensuite faire un commit de `web/site-config.json` : le nouveau code remplace l'ancien sur tous les appareils.
+
+Toute personne qui a le code peut retrouver la clé. Il ne faut donc le donner qu'aux membres d'IJC, et le changer si quelqu'un quitte l'équipe ou s'il a circulé. Pour aller plus loin (une clé jamais présente dans le navigateur), voir l'option B ci-dessous.
+
+Pour revenir à un site sans code, il suffit de supprimer le bloc `"locked"` de `web/site-config.json` : chacun configure alors son moteur (options ci-dessous).
+
+## 3. Autres moteurs IA possibles
 
 ### Option A : chacun utilise sa clé Gemini gratuite (aucune installation)
 
@@ -51,7 +68,7 @@ Pour changer le code équipe, il suffit de modifier le secret `TEAM_CODE` dans C
 
 Groq, Mistral, OpenRouter et d'autres proposent des offres gratuites. Choisir **Autre API compatible OpenAI**, puis indiquer l'adresse (par exemple `https://api.groq.com/openai/v1`), la clé et le modèle.
 
-## 3. Base des livrables de référence
+## 4. Base des livrables de référence
 
 Sur le site public, la base est enregistrée **dans le navigateur** de chaque personne. Pour la partager :
 
