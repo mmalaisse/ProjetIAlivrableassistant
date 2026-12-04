@@ -2,10 +2,10 @@
 # One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: Site en ligne (GitHub Pages)
 
+# The site is currently served by "Deploy from a branch" (main, root): index.html at the
+# repository root opens web/. This workflow is only needed if Pages is switched to
+# "GitHub Actions"; it then runs on demand (Actions > Run workflow).
 on:
-  push:
-    branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

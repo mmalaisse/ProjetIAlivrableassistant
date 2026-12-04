@@ -13,11 +13,10 @@ L'outil existe en deux versions. Elles partagent le même fichier, [`web/index.h
 ## 1. Activer le site (une seule fois, 1 minute)
 
 1. Sur GitHub, ouvrir le dépôt, puis **Settings → Pages**.
-2. Sous *Build and deployment*, choisir **Source : GitHub Actions**.
-3. Aller dans l'onglet **Actions**, sélectionner « Site en ligne (GitHub Pages) », puis cliquer sur **Run workflow**.
-4. Le site est en ligne après 1 à 2 minutes : `https://mmalaisse.github.io/ProjetIAlivrableassistant/`
+2. Sous *Build and deployment*, choisir **Source : Deploy from a branch**, branche **main**, dossier **/ (root)**, puis **Save**.
+3. Le site est en ligne après 1 à 2 minutes : `https://mmalaisse.github.io/ProjetIAlivrableassistant/`. Le fichier `index.html` à la racine ouvre directement l'assistant (`web/`).
 
-Ensuite, chaque modification de `web/` poussée sur `main` met le site à jour automatiquement.
+Ensuite, chaque modification poussée sur `main` met le site à jour automatiquement.
 
 Sans moteur IA, le site contrôle déjà la **charte IJC** et l'**orthographe** (via LanguageTool). L'**analyse de fond** demande l'un des moteurs ci-dessous.
 
