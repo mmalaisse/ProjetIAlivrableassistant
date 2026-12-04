@@ -170,7 +170,8 @@ def page_analyse():
         bar.empty()
 
     result = st.session_state.get("result")
-    if result:
+    # Only show the report of the file currently uploaded (never a previous one)
+    if result and upload is not None and result["name"] == upload.name:
         show_report(result["report"], result["annotated"], result["file_type"], result["name"])
 
 
