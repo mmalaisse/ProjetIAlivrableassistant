@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------------------
+# Charte visuelle IJC — VALEURS D'EXEMPLE À REMPLACER PAR LA VRAIE CHARTE
+# ---------------------------------------------------------------------------
+# Chaque contrôle peut être désactivé avec "enabled: false".
+
+fonts:
+  enabled: true
+  # Polices autorisées (comparaison insensible à la casse, préfixe accepté :
+  # "Montserrat" accepte "Montserrat SemiBold").
+  allowed: ["Montserrat", "Calibri", "Arial"]
+
+colors:
+  enabled: true
+  # Couleurs de la charte en hexadécimal (sans #). Noir/blanc/gris toujours tolérés.
+  palette: ["1F3864", "2E75B6", "F4B183", "000000", "FFFFFF", "404040", "7F7F7F"]
+  # Tolérance de distance RGB (0 = exact, 30 = nuances proches acceptées)
+  tolerance: 30
+
+font_size:
+  enabled: true
+  min_body_pt: 10          # taille minimale du texte courant
+  min_pptx_pt: 12          # taille minimale sur une slide (lisibilité en réunion)
+
+logo:
+  enabled: true
+  # Le logo IJC doit apparaître sur la page / slide de couverture
+  # (détection : présence d'une image sur la première slide/page).
+  on_cover: true
+
+page_numbers:
+  enabled: true            # numéros de page (Word : champ PAGE en pied de page)
+
+sources_under_charts:
+  enabled: true
+  # Toute slide/page avec un graphique ou un tableau doit contenir l'un de ces mots
+  keywords: ["source", "sources", "src :", "d'après", "données :"]
+
+slide_density:
+  enabled: true
+  max_words_per_slide: 120 # au-delà : slide trop chargée

@@ -1,0 +1,72 @@
+# ---------------------------------------------------------------------------
+# Grille Qualité IJC — VERSION PAR DÉFAUT (à valider avec les PM et la Qualité)
+# ---------------------------------------------------------------------------
+# - Chaque critère est noté de 0 à 5.
+# - Le score global (sur 100) est la moyenne pondérée par "weight".
+# - "automatic: true" = critère calculé par des règles (pas par l'IA).
+# - "guidance" est transmis tel quel à Claude : décrivez ce qu'un bon livrable
+#   IJC doit respecter. Modifiez librement ce fichier, aucun code à toucher.
+# ---------------------------------------------------------------------------
+
+readiness:
+  # Le livrable est "prêt pour la relecture alumni" si :
+  min_global_score: 70        # score global >= 70/100
+  max_critical_issues: 0      # et aucun point critique
+
+criteria:
+  - id: forme
+    label: "Orthographe, grammaire et typographie"
+    weight: 1.0
+    automatic: true
+    guidance: >
+      Calculé automatiquement à partir du nombre de fautes détectées par
+      LanguageTool rapporté à la longueur du document.
+
+  - id: structure
+    label: "Structure et fil conducteur"
+    weight: 1.5
+    guidance: >
+      Le livrable suit une structure claire : contexte et objectifs de la mission,
+      méthodologie, analyse, recommandations, prochaines étapes. Chaque partie
+      annonce son message principal (titres "messages" plutôt que titres
+      "thèmes"). Il y a un résumé exécutif. Les transitions sont logiques.
+
+  - id: coherence
+    label: "Cohérence et absence de contradictions"
+    weight: 1.5
+    guidance: >
+      Les chiffres, dates, noms et affirmations sont identiques d'une partie à
+      l'autre. Les conclusions ne contredisent pas l'analyse. La terminologie
+      est stable.
+
+  - id: raisonnement
+    label: "Rigueur du raisonnement"
+    weight: 2.0
+    guidance: >
+      Chaque affirmation importante est justifiée (données, sources, entretiens).
+      Pas de généralisation hâtive, de lien de causalité non démontré ni de
+      recommandation qui ne découle pas de l'analyse. Les hypothèses sont
+      explicites.
+
+  - id: sources
+    label: "Chiffres et sources"
+    weight: 1.5
+    guidance: >
+      Les chiffres clés sont sourcés (source + année), les unités et périmètres
+      sont précisés, les calculs sont vérifiables. Les données datées ou
+      surprenantes doivent être signalées pour vérification.
+
+  - id: recommandations
+    label: "Recommandations actionnables"
+    weight: 1.5
+    guidance: >
+      Les recommandations sont concrètes, priorisées, réalistes pour le client
+      et accompagnées de prochaines étapes (qui, quoi, quand).
+
+  - id: charte
+    label: "Respect de la charte visuelle IJC"
+    weight: 1.0
+    automatic: true
+    guidance: >
+      Calculé automatiquement à partir des contrôles définis dans
+      config/charte_ijc.yaml (polices, couleurs, tailles, logo, sources...).

@@ -1,0 +1,19 @@
+# Mots ignorés par le correcteur orthographique (un par ligne).
+# Ajoutez ici le jargon IJC, les noms de clients récurrents, les acronymes...
+IJC
+alumni
+alumnus
+PM
+benchmark
+benchmarks
+KPI
+KPIs
+SWOT
+PESTEL
+B2B
+B2C
+roadmap
+quick-wins
+quick-win
+livrable
+livrables

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Secrets et données confidentielles : ne JAMAIS commiter
+.streamlit/secrets.toml
+.env
+data/
+livrables/
+*.local.*
+samples/_logo_placeholder.png
