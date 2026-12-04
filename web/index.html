@@ -144,9 +144,9 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
         <div data-p="proxy"><label class="fld">Adresse du serveur IJC<input type="text" id="ai-proxy-url" placeholder="https://ijc-ia.exemple.workers.dev" autocomplete="off"></label>
           <label class="fld">Code équipe<input type="password" id="ai-team" autocomplete="off"></label></div>
         <div data-p="gemini"><label class="fld">Clé API Gemini · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">obtenir une clé gratuite</a><input type="password" id="ai-gemini-key" autocomplete="off"></label>
-          <label class="fld">Modèle<input type="text" id="ai-gemini-model" placeholder="gemini-flash-latest" list="gemini-models"></label>
-          <datalist id="gemini-models"><option value="gemini-flash-latest"><option value="gemini-flash-lite-latest"><option value="gemini-pro-latest"></datalist>
-          <p class="note">Laisser vide : Gemini Flash, puis Flash Lite automatiquement si le quota gratuit est atteint.</p></div>
+          <label class="fld">Modèle<input type="text" id="ai-gemini-model" placeholder="gemini-3.6-flash" list="gemini-models"></label>
+          <datalist id="gemini-models"><option value="gemini-3.6-flash"><option value="gemini-flash-lite-latest"><option value="gemini-pro-latest"></datalist>
+          <p class="note">Laisser vide : Gemini 3.6 Flash (rapide), puis Flash Lite automatiquement s'il est surchargé ou si le quota gratuit est atteint.</p></div>
         <div data-p="openai"><label class="fld">Adresse de l'API<input type="text" id="ai-oa-url" placeholder="https://api.groq.com/openai/v1"></label>
           <label class="fld">Clé API<input type="password" id="ai-oa-key" autocomplete="off"></label>
           <label class="fld">Modèle<input type="text" id="ai-oa-model" placeholder="llama-3.3-70b-versatile"></label></div>
@@ -451,14 +451,14 @@ function findRefs(doc,k=8){
 let AI=null, SITE={};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-async function httpJSON(url,opts,label,onWait){
-  for(let a=0;a<4;a++){
-    let r; try{r=await fetch(url,opts)}catch(e){const err=new Error(label+" injoignable (réseau, adresse ou blocage du navigateur).");err.network=true;throw err}
+async function httpJSON(url,opts,label,onWait,tries=4){
+  for(let a=0;a<tries;a++){
+    let r; try{r=await fetch(url,opts)}catch(e){if(e?.name==="AbortError"){const err=new Error(label+" : pas de réponse dans le délai.");err.status="timeout";throw err}const err=new Error(label+" injoignable (réseau, adresse ou blocage du navigateur).");err.network=true;throw err}
     if(r.status===429||r.status===503){
       const t=await r.text();
       // a daily quota will not come back in a minute: stop at once so the caller can switch model
-      if(r.status===429&&/per ?day|perday|daily|RequestsPerDay/i.test(t)||a===3){const err=new Error(`${label} : quota gratuit atteint (HTTP ${r.status}).`);err.status=r.status;err.daily=true;throw err}
-      const w=(a+1)*20;onWait?.(`${label} : limite de requêtes atteinte, nouvel essai dans ${w} s…`);await sleep(w*1000);continue}
+      if(r.status===429&&/per ?day|perday|daily|RequestsPerDay/i.test(t)||a===tries-1){const err=new Error(`${label} : quota gratuit atteint (HTTP ${r.status}).`);err.status=r.status;err.daily=true;throw err}
+      const w=(a+1)*15;onWait?.(`${label} : limite de requêtes atteinte, nouvel essai dans ${w} s…`);await sleep(w*1000);continue}
     const t=await r.text(); let j=null; try{j=JSON.parse(t)}catch(e){}
     if(!r.ok){const m=(j&&(j.error?.message||(typeof j.error==="string"?j.error:"")))||t.slice(0,200);const err=new Error(`${label} : ${m} (HTTP ${r.status})`);err.status=r.status;throw err}
     if(!j) throw new Error(label+" : réponse illisible.");
@@ -468,20 +468,25 @@ async function httpJSON(url,opts,label,onWait){
 }
 function makeClaude(sample){return {id:"claude",label:"Claude",ask:async(p,tier)=>{const r=await sample(p,{modelTier:tier==="complex"?"complex":"default"});return {text:r.text,truncated:r.truncated}}}}
 function makeGemini(key,model){
-  let m=model||"gemini-flash-latest"; const G="https://generativelanguage.googleapis.com/v1beta/models";
-  const call=async(p,onWait)=>{const j=await httpJSON(`${G}/${encodeURIComponent(m)}:generateContent`,{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},
-      body:JSON.stringify({contents:[{role:"user",parts:[{text:p}]}],generationConfig:{temperature:.2,responseMimeType:"application/json",maxOutputTokens:32768}})},"Gemini",onWait);
-    const c=j.candidates?.[0]; if(!c) throw new Error("Gemini n'a pas répondu ("+(j.promptFeedback?.blockReason||"réponse vide")+").");
-    return {text:(c.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join(""),truncated:c.finishReason==="MAX_TOKENS"}};
-  return {id:"gemini",get label(){return "Gemini ("+m+")"},ask:async(p,tier,onWait)=>{
-    try{return await call(p,onWait)}catch(e){
-      if(e.status===429&&!/lite/.test(m)){   // free quota of the main model used up: the Lite model has larger free quotas
-        onWait?.(`Quota gratuit de ${m} atteint : bascule sur le modèle Gemini Lite…`); m="gemini-flash-lite-latest"; return call(p,onWait)}
-      if(e.status!==404) throw e;   // model name retired: pick the newest "gemini-X-flash" available to this key
-      const l=await httpJSON(`${G}?pageSize=200`,{headers:{"x-goog-api-key":key}},"Gemini");
-      const names=(l.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
-      const pick=names.filter(n=>/^gemini-[\d.]+-flash$/.test(n)).sort((a,b)=>parseFloat(b.slice(7))-parseFloat(a.slice(7)))[0]||names.find(n=>/flash/.test(n)&&!/lite|image|tts|audio|live|exp|preview/.test(n));
-      if(!pick) throw e; m=pick; return call(p,onWait)}}};
+  // Free tier: gemini-3.6-flash answers in seconds; Flash Lite is the fast fallback with larger quotas.
+  const G="https://generativelanguage.googleapis.com/v1beta/models";
+  const chain=[...new Set([model||"gemini-3.6-flash","gemini-flash-lite-latest"])]; let idx=0, listed=false;
+  const call=async(m,p,onWait)=>{const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),240000);
+    try{const j=await httpJSON(`${G}/${encodeURIComponent(m)}:generateContent`,{method:"POST",signal:ctl.signal,headers:{"content-type":"application/json","x-goog-api-key":key},
+        body:JSON.stringify({contents:[{role:"user",parts:[{text:p}]}],generationConfig:{temperature:.2,responseMimeType:"application/json",maxOutputTokens:32768}})},"Gemini",onWait,2);
+      const c=j.candidates?.[0]; if(!c) throw new Error("Gemini n'a pas répondu ("+(j.promptFeedback?.blockReason||"réponse vide")+").");
+      return {text:(c.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join(""),truncated:c.finishReason==="MAX_TOKENS"}}
+    finally{clearTimeout(timer)}};
+  return {id:"gemini",get label(){return "Gemini ("+chain[idx]+")"},ask:async(p,tier,onWait)=>{
+    for(;;){
+      try{return await call(chain[idx],p,onWait)}catch(e){
+        const why={429:"quota gratuit atteint",503:"surchargé",404:"modèle retiré",timeout:"trop lent"}[e.status];
+        if(why&&idx<chain.length-1){onWait?.(`${chain[idx]} ${why} : bascule sur ${chain[idx+1]}…`);idx++;continue}
+        if(e.status===404&&!listed){listed=true;   // every model retired: take a current Flash model available to this key
+          const l=await httpJSON(`${G}?pageSize=200`,{headers:{"x-goog-api-key":key}},"Gemini");
+          const pick=(l.models||[]).map(x=>x.name.replace("models/","")).find(n=>/^gemini-[\d.]+-flash(-lite)?$/.test(n));
+          if(pick){chain.push(pick);idx=chain.length-1;continue}}
+        throw e}}}};
 }
 function makeOpenAI(base,key,model){return {id:"openai",label:model||"API",ask:async(p,tier,onWait)=>{
   const j=await httpJSON(String(base).replace(/\/+$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+key},body:JSON.stringify({model,temperature:.2,messages:[{role:"user",content:p}]})},model||"API",onWait);
@@ -502,6 +507,7 @@ function fillAiForm(){const s=aiSettings();$("#ai-provider").value=s.provider;$(
 function showProviderFields(){const v=$("#ai-provider").value;document.querySelectorAll("#aicard [data-p]").forEach(d=>d.classList.toggle("hide",d.dataset.p!==v))}
 function updateAiUi(){
   const fond=$("#o-fond"), ref=$("#o-ref");
+  if(AI&&fond.disabled){fond.checked=true;ref.checked=true}
   fond.disabled=!AI; ref.disabled=!AI; if(!AI){fond.checked=false;ref.checked=false}
   $("#aipill").textContent=AI?AI.label:"non configuré";
   $("#orthoby").textContent=AI&&AI.id==="claude"?"Relecture des fautes par Claude":ORTHO_LT?"Relecture des fautes par LanguageTool (gratuit)":"Relecture des fautes";

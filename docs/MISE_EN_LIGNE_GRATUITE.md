@@ -28,6 +28,8 @@ Sans moteur IA, le site contrôle déjà la **charte IJC** et l'**orthographe** 
 1. Créer une clé sur <https://aistudio.google.com/apikey>, avec un compte Google. Elle est gratuite et aucune carte n'est demandée.
 2. Sur le site, ouvrir **Moteur IA → Google Gemini**, coller la clé, puis cliquer sur **Tester** et **Enregistrer sur cet appareil**.
 
+Par défaut, l'outil utilise **Gemini 3.6 Flash**, qui répond en quelques secondes. S'il est surchargé, trop lent ou si son quota gratuit est atteint, l'outil bascule automatiquement sur **Gemini Flash Lite**. En décembre 2026, une relecture complète prenait environ 40 secondes.
+
 La clé reste dans le navigateur de la personne. Elle n'est jamais envoyée ailleurs qu'à Google.
 
 ### Option B : un « serveur IJC » pour toute l'équipe (recommandé, 10 minutes)

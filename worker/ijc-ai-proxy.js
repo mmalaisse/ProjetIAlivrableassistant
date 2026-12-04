@@ -7,7 +7,8 @@
  * Settings (Cloudflare dashboard > Worker > Settings > Variables and Secrets):
  *   GEMINI_API_KEY        secret  key from https://aistudio.google.com/apikey
  *   TEAM_CODE             secret  code given to IJC members
- *   GEMINI_MODEL          text    optional, default "gemini-flash-latest"
+ *   GEMINI_MODEL          text    optional, default "gemini-3.6-flash" (fast on the free tier);
+ *                                 "gemini-flash-lite-latest" is used when it is overloaded or out of quota
  *   GEMINI_MODEL_COMPLEX  text    optional, model for the in-depth review
  *   ALLOWED_ORIGINS       text    optional, e.g. "https://mmalaisse.github.io"
  *                                 (comma-separated; default "*")
@@ -54,20 +55,29 @@ export default {
     if (!prompt) return json({ error: "Requête vide." }, 400);
     if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Document trop long." }, 413);
 
-    const model =
-      (body.tier === "complex" && env.GEMINI_MODEL_COMPLEX) || env.GEMINI_MODEL || "gemini-flash-latest";
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 32768 },
-        }),
-      },
-    );
-    const data = await r.json().catch(() => ({}));
+    const models = [
+      ...new Set([
+        (body.tier === "complex" && env.GEMINI_MODEL_COMPLEX) || env.GEMINI_MODEL || "gemini-3.6-flash",
+        "gemini-flash-lite-latest",
+      ]),
+    ];
+    let r, data, model;
+    for (model of models) {
+      r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: "application/json", maxOutputTokens: 32768 },
+          }),
+        },
+      );
+      data = await r.json().catch(() => ({}));
+      // overloaded, out of free quota or retired: try the next model
+      if (![404, 429, 500, 503].includes(r.status)) break;
+    }
     if (!r.ok) {
       return json({ error: "Gemini : " + (data?.error?.message || r.statusText) }, r.status === 429 ? 429 : 502);
     }
