@@ -219,10 +219,10 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
     <span class="note" id="addmsg"></span>
   </div>
   <div class="card" style="margin-top:20px">
-    <h3>Partager la base</h3>
+    <h3>Importer et partager</h3>
     <p class="note" id="storenote"></p>
     <div class="actions"><button class="btn small ghost admin-only" id="exportbase">Exporter la base (.json)</button>
-      <label class="btn small ghost" for="importbase" id="importlbl">Importer une base (.json)</label><input type="file" id="importbase" accept=".json,application/json" class="hide"></div>
+      <label class="btn small ghost" for="importbase" id="importlbl">Importer (base .json, PowerPoint, Word, PDF)</label><input type="file" id="importbase" accept=".json,.pptx,.docx,.pdf,application/json" multiple class="hide"></div>
     <p class="note" id="basemsg" aria-live="polite"></p>
   </div>
   <div class="card" style="margin-top:20px">
@@ -1079,7 +1079,7 @@ function renderIssues(){
    ====================================================================== */
 function renderRefs(){
   $("#refcount").textContent=storeReady()?`Base de référence${db?"":" (sur cet appareil)"} : ${REFS.length} livrable(s)`:"Base de référence indisponible dans cette vue";
-  $("#storenote").textContent=db?"La base est partagée par toutes les personnes qui ouvrent cette page. Exportez-la pour la sauvegarder ou l'utiliser sur la version hors Claude.":"Sur cette version, la base est enregistrée dans ce navigateur. Pour la partager, exportez-la et envoyez le fichier à l'équipe (Teams, Drive…), jamais sur GitHub : elle contient le texte des livrables.";
+  $("#storenote").textContent=db?"La base est partagée par toutes les personnes qui ouvrent cette page. Exportez-la pour la sauvegarder ou l'utiliser sur la version hors Claude.":"Ici, la base est enregistrée dans ce navigateur. Vous pouvez importer le fichier de base envoyé par un admin, ou directement des livrables (PowerPoint, Word, PDF). Le fichier de base se partage par Teams ou Drive, jamais sur GitHub : il contient le texte des livrables.";
   $("#reftitle").textContent=`Livrables dans la base (${REFS.length})`;
   $("#reflist").innerHTML=!storeReady()?`<tr><td colspan="6" class="muted">Base indisponible dans ce navigateur (navigation privée ?).</td></tr>`:REFS.length?REFS.map(r=>`<tr><td>${esc(r.filename)}</td><td>${esc(r.type||"—")}</td><td>${esc(r.mission||"—")}</td><td>${esc(r.year||"—")}</td><td>${esc((r.added||"").slice(0,10))}</td><td>${isAdmin()?`<button class="btn small ghost" data-del="${esc(r._id)}">Retirer</button>`:""}</td></tr>`).join(""):`<tr><td colspan="6" class="muted">Aucun livrable pour l'instant. Ajoutez des livrables validés ci-dessus.</td></tr>`;
   $("#reflist").querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await delRef(b.dataset.del)}catch(e){b.disabled=false;$("#addmsg").textContent="Suppression refusée : réservée au propriétaire et aux éditeurs."}}));
@@ -1091,13 +1091,14 @@ function renderRefSel(){$("#refsel").innerHTML=REF_SEL.map((f,i)=>`<li><span>${e
 function addRefFiles(list){const ok=/\.(pptx|docx|pdf)$/i;let skipped=0;for(const f of list){if(!ok.test(f.name)||f.size>MAX_FILE){skipped++;continue}if(!REF_SEL.some(x=>x.name===f.name&&x.size===f.size))REF_SEL.push(f)}renderRefSel();$("#addmsg").textContent=skipped?`${skipped} fichier(s) ignoré(s) : formats acceptés .pptx, .docx, .pdf, 80 Mo maximum.`:""}
 $("#reffiles").addEventListener("change",ev=>{addRefFiles(ev.target.files);ev.target.value=""});
 {const z=$("#refdrop");["dragenter","dragover"].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.add("over")}));["dragleave","drop"].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.remove("over")}));z.addEventListener("drop",ev=>addRefFiles(ev.dataTransfer.files))}
+async function refFromFile(f,meta={}){const doc=await parseFile(f.name,await f.arrayBuffer());
+  await putRef(refId(f.name,f.size),{filename:f.name,type:meta.type||"",mission:meta.mission||"",year:meta.year||"",added:new Date().toISOString(),lang:doc.lang,outline:doc.sections.filter(s=>s.title).map(s=>s.loc+" : "+s.title).slice(0,120),chunks:chunksOf(doc).slice(0,80)})}
 $("#addref").addEventListener("click",async()=>{
   if(!isAdmin()) return;
   const files=[...REF_SEL]; const m=$("#addmsg"); if(!storeReady()){m.textContent="Base indisponible.";return} if(!files.length){m.textContent="Choisissez au moins un fichier.";return}
   $("#addref").disabled=true; const failed=[], done=[];
   for(const f of files){m.textContent="Lecture de "+f.name+"…";
-    try{const doc=await parseFile(f.name,await f.arrayBuffer());
-      await putRef(refId(f.name,f.size),{filename:f.name,type:$("#r-type").value.trim(),mission:$("#r-mission").value.trim(),year:$("#r-year").value.trim(),added:new Date().toISOString(),lang:doc.lang,outline:doc.sections.filter(s=>s.title).map(s=>s.loc+" : "+s.title).slice(0,120),chunks:chunksOf(doc).slice(0,80)});
+    try{await refFromFile(f,{type:$("#r-type").value.trim(),mission:$("#r-mission").value.trim(),year:$("#r-year").value.trim()});
       done.push(f.name); m.textContent=f.name+" ajouté."}
     catch(e){failed.push(f); m.textContent=f.name+" : "+(e.code==="permission_denied"||/perm/i.test(e.message||"")?"ajout réservé au propriétaire et aux éditeurs de la page.":(e.message||e.code))}}
   REF_SEL=REF_SEL.filter(f=>!files.includes(f)||failed.includes(f));renderRefSel();
@@ -1107,16 +1108,24 @@ $("#addref").addEventListener("click",async()=>{
 $("#exportbase").addEventListener("click",async()=>{const m=$("#basemsg"); if(!isAdmin()) return;
   const data={format:"ijc-quality-base",version:1,exported:new Date().toISOString(),refs:REFS.map(({_id,...r})=>({id:_id,...r})),config:JSON.stringify(CFG)!==JSON.stringify(DEFAULTS)?CFG:null};
   try{await saveFile(`base_livrables_IJC_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(data));m.textContent=`${REFS.length} livrable(s) exporté(s).`}catch(e){m.textContent=saveErr(e)}});
-$("#importbase").addEventListener("change",async ev=>{const f=ev.target.files[0],m=$("#basemsg");ev.target.value="";if(!f)return;
+async function importBaseJson(f,m){
+  if(f.size>MAX_IMPORT) throw new Error("fichier trop volumineux pour une base (30 Mo maximum)");
+  const d=JSON.parse(await f.text());if(d.format!=="ijc-quality-base"||!Array.isArray(d.refs))throw new Error("ce fichier n'est pas une base exportée par l'outil");
+  if(d.refs.length>500) throw new Error("plus de 500 livrables : fichier refusé");
+  let n=0;for(const {id,...r} of d.refs){if(!r.filename)continue;m.textContent=`Import de ${f.name}… ${n+1}/${d.refs.length}`;await putRef(String(id||refId(r.filename,n)).replace(/[^a-z0-9_.~:@+-]/gi,"-").slice(0,80),r);n++}
+  const withCfg=!!d.config&&isAdmin(); if(withCfg){await saveCfg(d.config)}
+  return {n,cfg:withCfg,cfgIgnored:!!d.config&&!withCfg}}
+$("#importbase").addEventListener("change",async ev=>{const files=[...ev.target.files],m=$("#basemsg");ev.target.value="";if(!files.length)return;
   if(!storeReady()){m.textContent="Base indisponible.";return}
-  if(f.size>MAX_IMPORT){m.textContent="Fichier trop volumineux pour une base (30 Mo maximum).";return}
   if(db&&!isAdmin()){m.textContent="Import réservé aux éditeurs de la page.";return}
-  try{const d=JSON.parse(await f.text());if(d.format!=="ijc-quality-base"||!Array.isArray(d.refs))throw new Error("ce fichier n'est pas une base exportée par l'outil");
-    if(d.refs.length>500) throw new Error("plus de 500 livrables : fichier refusé");
-    let n=0;for(const {id,...r} of d.refs){if(!r.filename)continue;m.textContent=`Import… ${n+1}/${d.refs.length}`;await putRef(String(id||refId(r.filename,n)).replace(/[^a-z0-9_.~:@+-]/gi,"-").slice(0,80),r);n++}
-    const withCfg=!!d.config&&isAdmin(); if(withCfg){await saveCfg(d.config)}
-    m.textContent=`${n} livrable(s) importé(s)${withCfg?" et réglages mis à jour":d.config?" (réglages du fichier ignorés : réservés aux administrateurs)":""}.`}
-  catch(e){m.textContent="Import impossible : "+(e.message||e.code)}});
+  let n=0,cfg=false,cfgIgnored=false;const failed=[];
+  for(const f of files.slice(0,100)){
+    try{if(/\.json$/i.test(f.name)){const r=await importBaseJson(f,m);n+=r.n;cfg||=r.cfg;cfgIgnored||=r.cfgIgnored}
+      else if(/\.(pptx|docx|pdf)$/i.test(f.name)){if(f.size>MAX_FILE)throw new Error("trop volumineux (80 Mo maximum)");m.textContent="Lecture de "+f.name+"…";await refFromFile(f);n++}
+      else throw new Error("format non pris en charge (.json, .pptx, .docx ou .pdf)")}
+    catch(e){failed.push(f.name+" : "+(e.message||e.code))}}
+  m.textContent=(n?`${n} livrable(s) importé(s)${cfg?" et réglages mis à jour":cfgIgnored?" (réglages du fichier ignorés : réservés aux administrateurs)":""}.`:"Rien n'a été importé.")
+    +(failed.length?" Non importé : "+failed.join(" ; "):"")+(files.length>100?" Seuls les 100 premiers fichiers ont été pris.":"")});
 
 /* ======================================================================
    UI — method & settings
