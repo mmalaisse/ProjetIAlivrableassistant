@@ -42,7 +42,7 @@ main{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 60p
 .drop input{position:absolute;opacity:0;pointer-events:none;width:1px}
 .fname{margin-top:10px;font-weight:600;overflow-wrap:anywhere}
 label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
-label.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--band)}
+label.chk input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--band)}
 .btn{appearance:none;border:0;border-radius:10px;background:var(--band);color:#fff;font:600 16px Raleway,sans-serif;padding:13px 22px;min-height:46px;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:not-allowed}.btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
 .btn.small{padding:8px 14px;min-height:40px;font-size:14px}
@@ -90,6 +90,9 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
 .form3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 @media(max-width:700px){.form3{grid-template-columns:minmax(0,1fr)}}
 .muted{color:var(--mute)}.hide{display:none!important}
+label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld input,label.fld select{margin-top:4px;font-weight:400}
+.aibox{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--soft);color:var(--blue)}
 .prose{max-width:760px}.prose li{margin:4px 0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
@@ -119,16 +122,36 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
         <span class="muted">PowerPoint, Word ou PDF · ou cliquez pour choisir</span>
         <div class="fname" id="fname"></div>
       </label>
-      <p class="note">Le fichier est lu dans votre navigateur et n'est pas conservé. Son texte est envoyé à Claude, via votre compte, pour l'analyse.</p>
+      <p class="note" id="privacy">Le fichier est lu dans votre navigateur et n'est pas conservé.</p>
     </div>
     <div class="card">
       <h3>Contrôles</h3>
       <label class="chk"><input type="checkbox" id="o-charte" checked disabled><span><b>Charte visuelle IJC</b><br><span class="note">Raleway, couleurs IJC, 16:9, logo, bases de répondants, éléments hors slide…</span></span></label>
-      <label class="chk"><input type="checkbox" id="o-ortho" checked><span><b>Orthographe &amp; grammaire</b><br><span class="note">Relecture des fautes par Claude</span></span></label>
+      <label class="chk"><input type="checkbox" id="o-ortho" checked><span><b>Orthographe &amp; grammaire</b><br><span class="note" id="orthoby">Relecture des fautes</span></span></label>
       <label class="chk"><input type="checkbox" id="o-fond" checked><span><b>Analyse de fond</b><br><span class="note">Structure, contradictions, raisonnements, chiffres, pistes d'amélioration</span></span></label>
       <label class="chk"><input type="checkbox" id="o-ref" checked><span><b>Comparer aux anciens livrables IJC</b><br><span class="note" id="refcount">Base de référence : chargement…</span></span></label>
       <button class="btn" id="go" disabled>Lancer la relecture</button>
-      <p class="note hide" id="noai">L'analyse par Claude n'est pas disponible dans cette vue : seuls les contrôles de charte seront faits.</p>
+      <p class="note hide" id="noai"></p>
+      <div id="aicard" class="aibox hide">
+        <h3>Moteur IA <span class="pill" id="aipill">non configuré</span></h3>
+        <label class="fld">Service
+          <select id="ai-provider">
+            <option value="proxy">Serveur IJC (code équipe, sans clé personnelle)</option>
+            <option value="gemini">Google Gemini (clé gratuite)</option>
+            <option value="openai">Autre API compatible OpenAI (Groq, Mistral, OpenRouter…)</option>
+            <option value="none">Aucun : charte et orthographe seulement</option>
+          </select></label>
+        <div data-p="proxy"><label class="fld">Adresse du serveur IJC<input type="text" id="ai-proxy-url" placeholder="https://ijc-ia.exemple.workers.dev" autocomplete="off"></label>
+          <label class="fld">Code équipe<input type="password" id="ai-team" autocomplete="off"></label></div>
+        <div data-p="gemini"><label class="fld">Clé API Gemini · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">obtenir une clé gratuite</a><input type="password" id="ai-gemini-key" autocomplete="off"></label>
+          <label class="fld">Modèle<input type="text" id="ai-gemini-model" placeholder="gemini-flash-latest"></label></div>
+        <div data-p="openai"><label class="fld">Adresse de l'API<input type="text" id="ai-oa-url" placeholder="https://api.groq.com/openai/v1"></label>
+          <label class="fld">Clé API<input type="password" id="ai-oa-key" autocomplete="off"></label>
+          <label class="fld">Modèle<input type="text" id="ai-oa-model" placeholder="llama-3.3-70b-versatile"></label></div>
+        <div class="actions"><button class="btn small" id="ai-save">Enregistrer sur cet appareil</button><button class="btn small ghost" id="ai-test">Tester</button></div>
+        <p class="note" id="ai-msg" aria-live="polite"></p>
+        <p class="note">Les réglages et la clé restent dans ce navigateur. Avec l'offre gratuite de Gemini, Google peut utiliser les textes envoyés pour améliorer ses services : pour des données client sensibles, retirez les noms ou utilisez une clé payante.</p>
+      </div>
     </div>
   </div>
   <ol class="steps hide" id="steps"></ol>
@@ -151,6 +174,13 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
     <span class="note" id="addmsg"></span>
   </div>
   <div class="card" style="margin-top:20px">
+    <h3>Partager la base</h3>
+    <p class="note" id="storenote"></p>
+    <div class="actions"><button class="btn small ghost" id="exportbase">Exporter la base (.json)</button>
+      <label class="btn small ghost" for="importbase" id="importlbl">Importer une base (.json)</label><input type="file" id="importbase" accept=".json,application/json" class="hide"></div>
+    <p class="note" id="basemsg" aria-live="polite"></p>
+  </div>
+  <div class="card" style="margin-top:20px">
     <h3 id="reftitle">Livrables dans la base</h3>
     <div class="scroll"><table class="stack"><thead><tr><th>Fichier</th><th>Type</th><th>Mission</th><th>Année</th><th>Ajouté le</th><th></th></tr></thead><tbody id="reflist"><tr><td colspan="6" class="muted">Chargement…</td></tr></tbody></table></div>
   </div>
@@ -163,10 +193,10 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
     <p>Les PM essaient de terminer les livrables une semaine à l'avance pour solliciter les alumni, qui ne sont pas toujours disponibles. L'outil apporte une première couche de contrôle, pour que la relecture humaine se concentre sur le fond. <b>Il ne remplace ni le PM, ni la Qualité, ni les alumni.</b></p>
     <table class="stack"><thead><tr><th>Contrôle</th><th>Par</th><th>Exemples</th></tr></thead><tbody>
       <tr><td>Charte visuelle IJC</td><td>Règles</td><td>Police hors Raleway, couleur hors palette, texte &lt; 12 pt, logo absent, graphique sans base de répondants, élément qui déborde, slide vide</td></tr>
-      <tr><td>Orthographe &amp; grammaire</td><td>Claude</td><td>Accords, conjugaisons, coquilles, mots anglais/français mélangés</td></tr>
-      <tr><td>Structure, cohérence, raisonnement, chiffres</td><td>Claude + grille Qualité + livrable type IJC + base de référence</td><td>Contradiction entre deux slides, pourcentage faux par rapport à l'effectif, insight manquant, recommandation non fondée</td></tr>
+      <tr><td>Orthographe &amp; grammaire</td><td>Claude, ou LanguageTool hors de claude.ai</td><td>Accords, conjugaisons, coquilles, mots anglais/français mélangés</td></tr>
+      <tr><td>Structure, cohérence, raisonnement, chiffres</td><td>IA (Claude, Gemini…) + grille Qualité + livrable type IJC + base de référence</td><td>Contradiction entre deux slides, pourcentage faux par rapport à l'effectif, insight manquant, recommandation non fondée</td></tr>
     </tbody></table>
-    <p class="note">Limites : l'IA peut se tromper ou manquer un problème et ne vérifie pas les faits externes. Les « chiffres à vérifier » doivent être contrôlés par un humain. Pour les PDF, le rapport est fourni sans fichier annoté : déposez de préférence le .pptx ou le .docx.</p>
+    <p class="note">Rapport : à télécharger en Word ou en PDF, lisibles sur ordinateur, tablette et téléphone. Limites : l'IA peut se tromper ou manquer un problème et ne vérifie pas les faits externes. Les « chiffres à vérifier » doivent être contrôlés par un humain. Pour les PDF, le rapport est fourni sans fichier annoté : déposez de préférence le .pptx ou le .docx.</p>
     <h3>Grille Qualité</h3>
     <div class="scroll"><table class="stack"><thead><tr><th>Critère</th><th>Poids</th><th>Mode</th></tr></thead><tbody id="gridtable"></tbody></table></div>
     <p class="note" id="readiness"></p>
@@ -181,6 +211,7 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
 /* ======================================================================
@@ -392,7 +423,7 @@ function checkCharte(doc){
 /* ======================================================================
    Reference base (db) + lexical retrieval (BM25)
    ====================================================================== */
-let db=null, sample=null, downloads=null, REFS=[], CAN_EDIT=null;
+let db=null, downloads=null, REFS=[], CAN_EDIT=null;
 const STOP=new Set("les des une pour dans que qui sur avec pas sont est aux par plus ont ces son ses leur leurs mais comme été être cette entre the and for with that are this from your what have has was were their they you which also into than then them these those our ours".split(" "));
 const toks=t=>norm(t).split(/[^a-z0-9àâçéèêëîïôûùüÿœ]+/).filter(w=>w.length>2&&!STOP.has(w));
 function chunksOf(doc){const out=[];let buf="",locs=[];for(const s of doc.sections){const t=s.text.trim();if(!t)continue;if(buf&&buf.length+t.length>1500){out.push({loc:locs[0]+(locs.length>1?" → "+locs[locs.length-1]:""),text:buf});buf="";locs=[]}buf+=(buf?"\n\n":"")+t.slice(0,3000);locs.push(s.loc)}if(buf)out.push({loc:locs[0]+(locs.length>1?" → "+locs[locs.length-1]:""),text:buf});return out}
@@ -412,9 +443,130 @@ function findRefs(doc,k=8){
 }
 
 /* ======================================================================
-   Claude calls (through the viewer's own Claude account)
+   AI engines: Claude inside claude.ai; outside it Gemini, a team proxy
+   (Cloudflare Worker holding the key) or any OpenAI-compatible API.
    ====================================================================== */
-function parseJSON(text){let t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```\s*$/,"");const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Réponse de Claude illisible.");return JSON.parse(t.slice(a,b+1))}
+let AI=null, SITE={};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+async function httpJSON(url,opts,label,onWait){
+  for(let a=0;a<4;a++){
+    let r; try{r=await fetch(url,opts)}catch(e){const err=new Error(label+" injoignable (réseau, adresse ou blocage du navigateur).");err.network=true;throw err}
+    if((r.status===429||r.status===503)&&a<3){const w=(a+1)*20;onWait?.(`${label} : limite de requêtes atteinte, nouvel essai dans ${w} s…`);await sleep(w*1000);continue}
+    const t=await r.text(); let j=null; try{j=JSON.parse(t)}catch(e){}
+    if(!r.ok){const m=(j&&(j.error?.message||(typeof j.error==="string"?j.error:"")))||t.slice(0,200);const err=new Error(`${label} : ${m} (HTTP ${r.status})`);err.status=r.status;throw err}
+    if(!j) throw new Error(label+" : réponse illisible.");
+    return j;
+  }
+  throw new Error(label+" : trop de requêtes, réessayez dans une minute.");
+}
+function makeClaude(sample){return {id:"claude",label:"Claude",ask:async(p,tier)=>{const r=await sample(p,{modelTier:tier==="complex"?"complex":"default"});return {text:r.text,truncated:r.truncated}}}}
+function makeGemini(key,model){
+  let m=model||"gemini-flash-latest"; const G="https://generativelanguage.googleapis.com/v1beta/models";
+  const call=async(p,onWait)=>{const j=await httpJSON(`${G}/${encodeURIComponent(m)}:generateContent`,{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:p}]}],generationConfig:{temperature:.2,responseMimeType:"application/json",maxOutputTokens:32768}})},"Gemini",onWait);
+    const c=j.candidates?.[0]; if(!c) throw new Error("Gemini n'a pas répondu ("+(j.promptFeedback?.blockReason||"réponse vide")+").");
+    return {text:(c.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join(""),truncated:c.finishReason==="MAX_TOKENS"}};
+  return {id:"gemini",get label(){return "Gemini ("+m+")"},ask:async(p,tier,onWait)=>{
+    try{return await call(p,onWait)}catch(e){
+      if(e.status!==404) throw e;   // model name retired: pick the newest "gemini-X-flash" available to this key
+      const l=await httpJSON(`${G}?pageSize=200`,{headers:{"x-goog-api-key":key}},"Gemini");
+      const names=(l.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
+      const pick=names.filter(n=>/^gemini-[\d.]+-flash$/.test(n)).sort((a,b)=>parseFloat(b.slice(7))-parseFloat(a.slice(7)))[0]||names.find(n=>/flash/.test(n)&&!/lite|image|tts|audio|live|exp|preview/.test(n));
+      if(!pick) throw e; m=pick; return call(p,onWait)}}};
+}
+function makeOpenAI(base,key,model){return {id:"openai",label:model||"API",ask:async(p,tier,onWait)=>{
+  const j=await httpJSON(String(base).replace(/\/+$/,"")+"/chat/completions",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+key},body:JSON.stringify({model,temperature:.2,messages:[{role:"user",content:p}]})},model||"API",onWait);
+  const c=j.choices?.[0]; return {text:c?.message?.content||"",truncated:c?.finish_reason==="length"}}}}
+function makeProxy(url,code){return {id:"proxy",label:"Serveur IJC",ask:async(p,tier,onWait)=>{
+  const j=await httpJSON(url,{method:"POST",headers:{"content-type":"application/json","x-team-code":code},body:JSON.stringify({prompt:p,tier})},"Serveur IJC",onWait);
+  return {text:j.text||"",truncated:!!j.truncated}}}}
+
+function aiSettings(){const s=LS.get("ijc-ai")||{};return {provider:s.provider||(SITE.proxyUrl?"proxy":"gemini"),proxyUrl:s.proxyUrl||SITE.proxyUrl||"",team:s.team||"",geminiKey:s.geminiKey||"",geminiModel:s.geminiModel||SITE.geminiModel||"",oaUrl:s.oaUrl||"",oaKey:s.oaKey||"",oaModel:s.oaModel||""}}
+function engineFrom(s){
+  if(s.provider==="proxy"&&/^https:\/\//.test(s.proxyUrl)&&s.team) return makeProxy(s.proxyUrl,s.team);
+  if(s.provider==="gemini"&&s.geminiKey) return makeGemini(s.geminiKey,s.geminiModel);
+  if(s.provider==="openai"&&/^https:\/\//.test(s.oaUrl)&&s.oaKey&&s.oaModel) return makeOpenAI(s.oaUrl,s.oaKey,s.oaModel);
+  return null;
+}
+function readAiForm(){return {provider:$("#ai-provider").value,proxyUrl:$("#ai-proxy-url").value.trim(),team:$("#ai-team").value,geminiKey:$("#ai-gemini-key").value.trim(),geminiModel:$("#ai-gemini-model").value.trim(),oaUrl:$("#ai-oa-url").value.trim(),oaKey:$("#ai-oa-key").value.trim(),oaModel:$("#ai-oa-model").value.trim()}}
+function fillAiForm(){const s=aiSettings();$("#ai-provider").value=s.provider;$("#ai-proxy-url").value=s.proxyUrl;$("#ai-team").value=s.team;$("#ai-gemini-key").value=s.geminiKey;$("#ai-gemini-model").value=s.geminiModel;$("#ai-oa-url").value=s.oaUrl;$("#ai-oa-key").value=s.oaKey;$("#ai-oa-model").value=s.oaModel;showProviderFields()}
+function showProviderFields(){const v=$("#ai-provider").value;document.querySelectorAll("#aicard [data-p]").forEach(d=>d.classList.toggle("hide",d.dataset.p!==v))}
+function updateAiUi(){
+  const fond=$("#o-fond"), ref=$("#o-ref");
+  fond.disabled=!AI; ref.disabled=!AI; if(!AI){fond.checked=false;ref.checked=false}
+  $("#aipill").textContent=AI?AI.label:"non configuré";
+  $("#orthoby").textContent=AI&&AI.id==="claude"?"Relecture des fautes par Claude":ORTHO_LT?"Relecture des fautes par LanguageTool (gratuit)":"Relecture des fautes";
+  const n=$("#noai");
+  if(AI){n.classList.add("hide");$("#privacy").textContent=AI.id==="claude"?"Le fichier est lu dans votre navigateur et n'est pas conservé. Son texte est envoyé à Claude, via votre compte, pour l'analyse.":`Le fichier est lu dans votre navigateur et n'est pas conservé. Son texte est envoyé à ${AI.label} pour l'analyse${ORTHO_LT?" et à LanguageTool pour l'orthographe":""}.`}
+  else{n.classList.remove("hide");n.textContent=IN_CLAUDE?"L'analyse par Claude n'est pas disponible dans cette vue : seuls les contrôles de charte seront faits.":"Pas de moteur IA configuré : la charte et l'orthographe (LanguageTool) seront contrôlées. Pour l'analyse de fond, configurez un moteur ci-dessous.";
+    $("#privacy").textContent="Le fichier est lu dans votre navigateur et n'est pas conservé."+(ORTHO_LT?" Son texte est envoyé à LanguageTool pour l'orthographe.":"")}
+}
+let IN_CLAUDE=false, ORTHO_LT=false;
+$("#ai-provider").addEventListener("change",showProviderFields);
+$("#ai-save").addEventListener("click",()=>{const s=readAiForm();const ok=LS.set("ijc-ai",s);AI=engineFrom(s);updateAiUi();$("#ai-msg").textContent=!ok?"Impossible d'enregistrer sur ce navigateur (navigation privée ?).":AI?"Moteur enregistré : "+AI.label+". Cliquez sur « Tester » pour vérifier.":s.provider==="none"?"Enregistré : pas d'analyse de fond.":"Il manque une information (adresse en https://, clé, code ou modèle)."});
+$("#ai-test").addEventListener("click",async()=>{const m=$("#ai-msg"),e=engineFrom(readAiForm());if(!e){m.textContent="Complétez d'abord les champs du service choisi.";return}
+  m.textContent="Test en cours…";try{const r=await e.ask('Réponds uniquement avec ce JSON : {"ok":true}',"default",t=>m.textContent=t);parseJSON(r.text);m.textContent="✓ "+e.label+" répond correctement. Pensez à enregistrer."}catch(err){m.textContent="Échec : "+(err.message||err)}});
+/* LanguageTool (free public API, no key) — used for spelling outside claude.ai */
+const LT_IGNORED=new Set(["WHITESPACE_RULE","FRENCH_WHITESPACE","UPPERCASE_SENTENCE_START","APOS_TYP","TYPOGRAPHY","DASH_RULE","FR_SPLIT_WORDS_HYPHEN","EN_QUOTES","FRENCH_QUOTES","PUNCTUATION_PARAGRAPH_END","ESPACE_ENTRE_CHIFFRES"]);
+const properNoun=w=>{w=w.trim();return w.length>1&&(w===w.toUpperCase()&&/[A-Z]/.test(w)||(/^[A-ZÀ-Ý]/.test(w)&&/[A-ZÀ-Ý]/.test(w.slice(1))))};
+async function spellLT(doc,onStep){
+  const MAX=15000, chunks=[]; let buf="", spans=[];
+  for(const s of doc.sections){let piece=s.text.trim(); if(!piece) continue; piece+="\n\n";
+    if(buf&&buf.length+piece.length>MAX){chunks.push({text:buf,spans});buf="";spans=[]}
+    while(piece.length>MAX){let cut=piece.lastIndexOf("\n",MAX);if(cut<=0)cut=MAX;chunks.push({text:piece.slice(0,cut),spans:[[0,s.id]]});piece=piece.slice(cut)}
+    spans.push([buf.length,s.id]); buf+=piece}
+  if(buf) chunks.push({text:buf,spans});
+  const dict=new Set(CFG.dictionnaire.map(w=>w.toLowerCase())), seen=new Set(), out=[];
+  for(let k=0;k<chunks.length;k++){
+    onStep(`Orthographe et grammaire, LanguageTool (${k+1}/${chunks.length})…`); const c=chunks[k];
+    const body=new URLSearchParams({text:c.text,language:doc.lang==="en"?"en-US":"fr"}); if(doc.lang==="fr") body.set("motherTongue","fr");
+    const j=await httpJSON("https://api.languagetool.org/v2/check",{method:"POST",body},"LanguageTool",onStep);
+    for(const m of j.matches||[]){
+      const rule=m.rule||{}; if(LT_IGNORED.has(rule.id)||rule.category?.id==="TYPOGRAPHY") continue;
+      const word=c.text.substr(m.offset,m.length); if(dict.has(word.trim().toLowerCase())) continue;
+      if(rule.issueType==="misspelling"&&properNoun(word)) continue;
+      let sid=""; for(const [st,id] of c.spans){if(st<=m.offset)sid=id;else break}
+      const key=sid+"|"+word+"|"+rule.id; if(seen.has(key)) continue; seen.add(key);
+      const rep=(m.replacements||[]).slice(0,3).map(r=>r.value);
+      out.push({category:"orthographe",severity:"mineur",section_id:sid,location:"",quote:word,problem:`${m.message||"Faute"} — « …${(m.context?.text||"").trim()}… »`,suggestion:rep.length?"Remplacer par : "+rep.join(" / "):"",source:"languagetool"});
+    }
+  }
+  return out;
+}
+async function runSpelling(doc,onStep){
+  if(AI&&AI.id==="claude") return {list:await spellcheck(doc,onStep),by:"Claude"};
+  try{return {list:await spellLT(doc,onStep),by:"LanguageTool"}}
+  catch(e){if(!AI) throw e; onStep(`LanguageTool indisponible, relecture par ${AI.label}…`); return {list:await spellcheck(doc,onStep),by:AI.label}}
+}
+/* ======================================================================
+   Storage: claude.ai db (shared by the page) or IndexedDB (this device)
+   ====================================================================== */
+const IDB={db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open("ijc-quality",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)})},
+  get(k){return new Promise((res,rej)=>{const t=this.db.transaction("kv").objectStore("kv").get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)})},
+  set(k,v){return new Promise((res,rej)=>{const tx=this.db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}};
+const storeReady=()=>!!(db||IDB.db);
+async function loadLocal(){const all=(await IDB.get("refs"))||{};REFS=Object.entries(all).map(([k,v])=>({...v,_id:k}));const c=await IDB.get("config");CFG=c?{...structuredClone(DEFAULTS),...c}:structuredClone(DEFAULTS);renderRefs();renderMethod()}
+async function putRef(id,data){if(db) return db.doc("refs/"+id).set(data);const all=(await IDB.get("refs"))||{};all[id]=data;await IDB.set("refs",all);await loadLocal()}
+async function delRef(id){if(db) return db.doc("refs/"+id).delete();const all=(await IDB.get("refs"))||{};delete all[id];await IDB.set("refs",all);await loadLocal()}
+async function saveCfg(v){if(db) return db.doc("config/settings").set({json:JSON.stringify(v)});if(!IDB.db) throw new Error("stockage indisponible");await IDB.set("config",v);CFG={...structuredClone(DEFAULTS),...v};renderMethod()}
+async function resetCfg(){if(db) await db.doc("config/settings").delete();else if(IDB.db) await IDB.set("config",null);CFG=structuredClone(DEFAULTS);renderMethod()}
+const refId=(name,size)=>(name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+size).slice(0,80);
+
+/* Files: claude.ai "downloads" capability, or a plain browser download */
+async function saveFile(name,data){
+  if(downloads){await downloads.save({filename:name,data});return}
+  if(IN_CLAUDE) throw new Error("téléchargement indisponible dans cette vue");
+  const blob=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+const saveErr=e=>e?.code==="declined"?"Téléchargement annulé.":"Téléchargement impossible : "+(e?.message||e?.code||e);
+
+/* ======================================================================
+   AI calls (Claude in claude.ai, otherwise the configured engine)
+   ====================================================================== */
+function parseJSON(text){let t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```\s*$/,"");const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Réponse de l'IA illisible (JSON attendu).");return JSON.parse(t.slice(a,b+1))}
 function docPrompt(doc){return doc.sections.filter(s=>s.text.trim()).map(s=>`[${s.id} | ${s.loc}]${s.title?" Titre : "+s.title:""}\n${s.text.trim()}`).join("\n\n")}
 const MAX_CHARS=180000;
 
@@ -432,14 +584,14 @@ Réponds UNIQUEMENT avec un JSON : {"fautes":[{"section_id":"S3","extrait":"text
 <extrait>
 ${blocks[b]}
 </extrait>`;
-    const r=await sample(prompt,{modelTier:"default"});
+    const r=await AI.ask(prompt,"default",onStep);
     const j=parseJSON(r.text);
-    for(const f of j.fautes||[]){if(!f.extrait)continue;out.push({category:"orthographe",severity:"mineur",section_id:String(f.section_id||"").replace(/[\[\]]/g,""),location:"",quote:String(f.extrait),problem:String(f.explication||"Faute"),suggestion:f.correction?"Corriger en : « "+f.correction+" »":"",source:"claude"})}
+    for(const f of j.fautes||[]){if(!f.extrait)continue;out.push({category:"orthographe",severity:"mineur",section_id:String(f.section_id||"").replace(/[\[\]]/g,""),location:"",quote:String(f.extrait),problem:String(f.explication||"Faute"),suggestion:f.correction?"Corriger en : « "+f.correction+" »":"",source:AI.id})}
   }
   return out;
 }
 
-async function deepReview(doc,refs){
+async function deepReview(doc,refs,onWait){
   const grid=CFG.criteria.filter(c=>!c.automatic).map(c=>`- id "${c.id}" — ${c.label} : ${c.guidance}`).join("\n");
   const refTxt=refs.length?refs.map((r,i)=>`<reference index="${i+1}" type="${r.kind==="Plan"?"Plan d'un livrable validé":"Extrait d'un livrable validé"}" source="${r.ref.filename}${r.ref.type?" — "+r.ref.type:""}" emplacement="${r.loc}">\n${r.text}\n</reference>`).join("\n\n"):"Aucun livrable de référence disponible : juge selon le modèle de livrable IJC.";
   const prompt=`Tu es l'assistant Qualité d'IJC (ICHEC Junior Consult), la Junior-Entreprise de l'ICHEC Brussels Management School. Les consultants produisent des livrables relus par le PM, le département Qualité et des alumni. Tu fais une PREMIÈRE relecture exigeante pour que les humains se concentrent sur le fond. Tu ne remplaces personne.
@@ -467,8 +619,8 @@ ${docPrompt(doc)}
 
 Réponds UNIQUEMENT avec un JSON de cette forme :
 {"document_type":"…","summary":"3 à 5 phrases","strengths":["…"],"reference_comparison":"… ou vide","issues":[{"category":"structure|coherence|raisonnement|chiffres|suggestion","severity":"critique|majeur|mineur","section_id":"S5","quote":"…","problem":"…","suggestion":"…"}],"criteria":[{"criterion_id":"structure","score":3,"justification":"…"}]}`;
-  const r=await sample(prompt,{modelTier:"complex"});
-  if(r.truncated) throw new Error("La réponse de Claude a été tronquée : document trop long.");
+  const r=await AI.ask(prompt,"complex",onWait);
+  if(r.truncated) throw new Error("La réponse de l'IA a été tronquée : document trop long, retirez les annexes.");
   return parseJSON(r.text);
 }
 
@@ -547,17 +699,116 @@ async function annotateDocx(buf,doc,R){
   return zip.generateAsync({type:"blob",compression:"DEFLATE"});
 }
 
-function toMarkdown(R){
-  const L=[`# Pré-relecture IA — ${R.file}`,"",`**Score qualité : ${R.score}/100** — ${R.ready?"Prêt pour relecture alumni":"À retravailler"}  `,`_${R.reason}_`,""];
-  if(R.document_type)L.push(`**Type de livrable :** ${R.document_type}`,"");
-  L.push("## Synthèse",R.summary||"","");
-  if(R.strengths?.length){L.push("## Points forts",...R.strengths.map(s=>"- "+s),"")}
-  if(R.reference_comparison){L.push("## Comparaison avec les livrables de référence",R.reference_comparison,"")}
-  L.push("## Grille Qualité","","| Critère | Note | Commentaire |","|---|---|---|",...R.criteria.map(c=>`| ${c.label}${c.auto?" (auto)":""} | ${c.score}/5 | ${String(c.why).replace(/\|/g,"/")} |`),"");
-  for(const k of Object.keys(CAT)){const l=R.issues.filter(i=>i.category===k).sort(bySev);if(!l.length)continue;L.push(`## ${CAT[k]} (${l.length})`);for(const i of l)L.push(`- **[${i.severity}] ${i.location||"Document"}** — ${i.problem}${i.quote?`\n  > « ${i.quote} »`:""}${i.suggestion?"\n  → "+i.suggestion:""}`);L.push("")}
-  if(R.warnings.length)L.push("## Avertissements",...R.warnings.map(w=>"- "+w),"");
-  L.push("---","_Pré-relecture automatique : elle ne remplace ni le PM, ni la Qualité, ni les alumni._");
+/* ======================================================================
+   Reports: Word (.docx) and PDF, readable on phone and tablet
+   ====================================================================== */
+const SEVCOL={critique:"F82C3F",majeur:"C26A00",mineur:"8A7A00"};
+const hex2rgb=h=>[0,2,4].map(i=>parseInt(h.substr(i,2),16));
+const today=()=>new Date().toLocaleDateString("fr-BE",{day:"numeric",month:"long",year:"numeric"});
+function reportModel(R){
+  const groups=Object.keys(CAT).map(k=>({key:k,label:CAT[k],items:R.issues.filter(i=>i.category===k).sort((a,b)=>bySev(a,b)||(a.location||"").localeCompare(b.location||"",undefined,{numeric:true}))})).filter(g=>g.items.length);
+  return {status:R.ready?"Prêt pour la relecture alumni":"À retravailler",groups,meta:[R.document_type&&("Type : "+R.document_type),"Langue : "+(R.lang||"").toUpperCase(),"Analyse : "+(R.engine||"contrôles automatiques"),"Date : "+today()].filter(Boolean).join(" · ")};
+}
+function toPlainText(R){
+  const M=reportModel(R), L=[`PRÉ-RELECTURE IA · ${R.file}`,`Score qualité : ${R.score}/100 · ${M.status}`,R.reason,M.meta,"","SYNTHÈSE",R.summary||""];
+  if(R.strengths?.length) L.push("","POINTS FORTS",...R.strengths.map(s=>"• "+s));
+  if(R.reference_comparison) L.push("","COMPARAISON AVEC LES LIVRABLES DE RÉFÉRENCE",R.reference_comparison);
+  L.push("","GRILLE QUALITÉ",...R.criteria.map(c=>`• ${c.label} : ${c.score.toFixed(1)}/5. ${c.why}`));
+  for(const g of M.groups){L.push("",`${g.label.toUpperCase()} (${g.items.length})`);for(const i of g.items)L.push(`• [${i.severity}] ${i.location||"Document"} : ${i.problem}${i.quote?` (« ${i.quote} »)`:""}${i.suggestion?`\n  → ${i.suggestion}`:""}`)}
+  if(R.warnings.length) L.push("","AVERTISSEMENTS",...R.warnings.map(w=>"• "+w));
+  L.push("","Pré-relecture automatique : elle ne remplace ni le PM, ni la Qualité, ni les alumni.");
   return L.join("\n");
+}
+
+async function reportDocx(R){
+  const M=reportModel(R), W="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const t=s=>String(s??"").split("\n").map(x=>`<w:t xml:space="preserve">${xmlEsc(x)}</w:t>`).join("<w:br/>");
+  const run=(s,o={})=>`<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}${o.color?`<w:color w:val="${o.color}"/>`:""}${o.sz?`<w:sz w:val="${o.sz*2}"/>`:""}</w:rPr>${t(s)}</w:r>`;
+  const para=(runs,o={})=>`<w:p><w:pPr>${o.style?`<w:pStyle w:val="${o.style}"/>`:""}${o.keep?"<w:keepNext/>":""}${o.shd?`<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>`:""}${o.after!=null?`<w:spacing w:after="${o.after}"/>`:""}${o.ind?`<w:ind w:left="${o.ind}"/>`:""}</w:pPr>${[].concat(runs).join("")}</w:p>`;
+  const cell=(w,content,fill)=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fill?`<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>`:""}</w:tcPr>${content}</w:tc>`;
+  const B=`<w:top w:val="single" w:sz="4" w:space="0" w:color="DBDBDB"/><w:left w:val="single" w:sz="4" w:space="0" w:color="DBDBDB"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="DBDBDB"/><w:right w:val="single" w:sz="4" w:space="0" w:color="DBDBDB"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="DBDBDB"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="DBDBDB"/>`;
+  const cols=[3300,1100,5238];
+  const grid=`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${B}</w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cols.map(c=>`<w:gridCol w:w="${c}"/>`).join("")}</w:tblGrid>`
+    +`<w:tr><w:trPr><w:tblHeader/></w:trPr>${["Critère","Note","Commentaire"].map((h,k)=>cell(cols[k],para(run(h,{b:true,color:"FFFFFF"}),{after:0}),"0800A9")).join("")}</w:tr>`
+    +R.criteria.map(c=>`<w:tr>${cell(cols[0],para(run(c.label+(c.auto?" (auto)":""),{b:true}),{after:0}))}${cell(cols[1],para(run(c.score.toFixed(1)+" / 5",{b:true,color:c.score>=3.5?"0F7A4A":c.score>=2.5?"C26A00":"F82C3F"}),{after:0}))}${cell(cols[2],para(run(c.why||"—"),{after:0}))}</w:tr>`).join("")+`</w:tbl>`;
+  const body=[
+    para(run("Pré-relecture IA"),{style:"Title"}),
+    para(run(R.file,{color:"5D5C7A"})),
+    para([run(`Score qualité : ${R.score}/100   `,{b:true,sz:16,color:"0800A9"}),run(M.status,{b:true,sz:16,color:R.ready?"0F7A4A":"F82C3F"})],{shd:"F3F3FB",after:60}),
+    para(run(R.reason,{i:true}),{shd:"F3F3FB"}),
+    para(run(M.meta,{color:"5D5C7A",sz:9})),
+    ...(R.warnings.length?[para(run("Avertissements"),{style:"Heading2"}),...R.warnings.map(w=>para(run("• "+w,{color:"F82C3F"}),{ind:240}))]:[]),
+    para(run("Synthèse"),{style:"Heading1"}), para(run(R.summary||"")),
+    ...(R.strengths?.length?[para(run("Points forts"),{style:"Heading2"}),...R.strengths.map(s=>para(run("• "+s),{ind:240,after:60}))]:[]),
+    ...(R.reference_comparison?[para(run("Comparaison avec les livrables de référence"),{style:"Heading2"}),para(run(R.reference_comparison))]:[]),
+    para(run("Grille Qualité"),{style:"Heading1"}), grid,
+    para(run("Remarques détaillées"),{style:"Heading1"}),
+    ...M.groups.flatMap(g=>[para(run(`${g.label} (${g.items.length})`),{style:"Heading2"}),
+      ...g.items.flatMap(i=>[
+        para([run("● "+i.severity.toUpperCase(),{b:true,color:SEVCOL[i.severity],sz:9}),run("   "+(i.location||"Document"),{b:true,color:"0800A9"})],{keep:true,after:40}),
+        ...(i.quote?[para(run("« "+i.quote+" »",{i:true,color:"5D5C7A"}),{ind:240,after:40,keep:true})]:[]),
+        para(run(i.problem),{ind:240,after:i.suggestion?40:200,keep:!!i.suggestion}),
+        ...(i.suggestion?[para([run("→ ",{b:true,color:"F82C3F"}),run(i.suggestion,{color:"142057"})],{ind:240,after:200})]:[])])]),
+    para(run("Pré-relecture automatique : elle ne remplace ni le PM, ni la Qualité, ni les alumni.",{i:true,color:"5D5C7A",sz:9}))
+  ].join("");
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const H=(id,name,sz,color,lvl,extra="")=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/>${extra}<w:spacing w:before="${lvl===0?320:220}" w:after="120"/><w:outlineLvl w:val="${lvl}"/></w:pPr><w:rPr><w:b/><w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Raleway" w:hAnsi="Raleway" w:eastAsia="Raleway" w:cs="Raleway"/><w:sz w:val="21"/><w:lang w:val="fr-BE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
+    +`<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`
+    +`<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:after="40"/></w:pPr><w:rPr><w:b/><w:color w:val="0800A9"/><w:sz w:val="48"/></w:rPr></w:style>`
+    +H("Heading1","heading 1",30,"0800A9",0,`<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="F82C3F"/></w:pBdr>`)+H("Heading2","heading 2",24,"142057",1)+`</w:styles>`;
+  const zip=new JSZip();
+  zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+  zip.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file("word/_rels/document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  zip.file("word/document.xml",doc); zip.file("word/styles.xml",styles);
+  return zip.generateAsync({type:"blob",compression:"DEFLATE"});
+}
+
+/* PDF: built-in Helvetica covers Windows-1252, so map the few characters outside it */
+const WIN1252="€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+const pdfSafe=s=>Array.from(String(s??"").replace(/[→⇒➜]/g,"->").replace(/≥/g,">=").replace(/≤/g,"<=").replace(/[   ]/g," ").replace(/[✓✔]/g,"v"))
+  .map(c=>c.charCodeAt(0)<256||WIN1252.includes(c)?c:(()=>{const d=c.normalize("NFKD").replace(/[̀-ͯ]/g,"");return [...d].every(x=>x.charCodeAt(0)<256)?d:""})()).join("");
+function reportPdf(R){
+  const M=reportModel(R), {jsPDF}=window.jspdf, pdf=new jsPDF({unit:"mm",format:"a4"});
+  const PW=210,PH=297,MG=16,CW=PW-2*MG, INK=[20,19,58], MUTE=[93,92,122], BLUE=[8,0,169], PINK=[248,44,63];
+  let y=0;
+  const header=()=>{pdf.setFillColor(...BLUE);pdf.rect(0,0,PW,11,"F");pdf.setFillColor(...PINK);pdf.rect(0,11,PW,.8,"F");pdf.setTextColor(255);pdf.setFont("helvetica","bold");pdf.setFontSize(8.5);pdf.text(pdfSafe("Pré-relecture IA · ICHEC Junior Consult"),MG,7.2);pdf.setFont("helvetica","normal");pdf.text(pdfSafe(R.file).slice(0,60),PW-MG,7.2,{align:"right"});y=21};
+  const ensure=h=>{if(y+h>PH-15){pdf.addPage();header()}};
+  const text=(s,o={})=>{const {size=10,style="normal",color=INK,indent=0,gap=1.6}=o;pdf.setFont("helvetica",style);pdf.setFontSize(size);pdf.setTextColor(...color);
+    const lh=size*.42; for(const l of pdf.splitTextToSize(pdfSafe(s),CW-indent)){ensure(lh);pdf.text(l,MG+indent,y+lh*.78);y+=lh} y+=gap};
+  const h1=s=>{ensure(18);y+=3;text(s,{size:14,style:"bold",color:BLUE,gap:.5});pdf.setDrawColor(...PINK);pdf.setLineWidth(.5);pdf.line(MG,y,MG+CW,y);y+=4};
+  const h2=s=>{ensure(14);y+=1.5;text(s,{size:11.5,style:"bold",color:[20,32,87],gap:1.2})};
+  header();
+  text("Pré-relecture IA",{size:22,style:"bold",color:BLUE,gap:1}); text(R.file,{color:MUTE,gap:4});
+  // score block
+  ensure(30); pdf.setFillColor(243,243,251); pdf.roundedRect(MG,y,CW,26,3,3,"F");
+  pdf.setFont("helvetica","bold");pdf.setFontSize(30);pdf.setTextColor(...(R.score>=CFG.readiness.min_global_score?BLUE:PINK));pdf.text(String(R.score),MG+6,y+15);
+  const sw=pdf.getTextWidth(String(R.score));pdf.setFontSize(11);pdf.setTextColor(...MUTE);pdf.text("/ 100",MG+8+sw,y+15);
+  const st=pdfSafe(M.status);pdf.setFontSize(10);pdf.setFont("helvetica","bold");const stw=pdf.getTextWidth(st)+8;pdf.setFillColor(...(R.ready?[15,122,74]:PINK));pdf.roundedRect(MG+48,y+5,stw,7,2,2,"F");pdf.setTextColor(255);pdf.text(st,MG+52,y+10);
+  pdf.setFont("helvetica","normal");pdf.setFontSize(9);pdf.setTextColor(...INK);pdf.text(pdf.splitTextToSize(pdfSafe(R.reason),CW-54).slice(0,2),MG+48,y+17.5);
+  y+=30; text(M.meta,{size:8.5,color:MUTE,gap:2});
+  if(R.warnings.length){for(const w of R.warnings)text("! "+w,{size:9,color:PINK})}
+  h1("Synthèse"); text(R.summary||"");
+  if(R.strengths?.length){h2("Points forts");for(const s of R.strengths)text("• "+s,{indent:3,gap:1})}
+  if(R.reference_comparison){h2("Comparaison avec les livrables de référence");text(R.reference_comparison)}
+  h1("Grille Qualité");
+  for(const c of R.criteria){ensure(16);pdf.setFont("helvetica","bold");pdf.setFontSize(10);pdf.setTextColor(...INK);pdf.text(pdfSafe(c.label+(c.auto?" (auto)":"")).slice(0,80),MG,y+3.5);
+    pdf.text(c.score.toFixed(1)+" / 5",MG+CW,y+3.5,{align:"right"});y+=5.5;pdf.setFillColor(243,243,251);pdf.rect(MG,y,CW,1.8,"F");pdf.setFillColor(...BLUE);pdf.rect(MG,y,CW*c.score/5,1.8,"F");y+=3.5;
+    if(c.why)text(c.why,{size:8.5,color:MUTE,gap:2.5})}
+  h1("Remarques détaillées");
+  if(!M.groups.length) text("Aucune remarque.",{color:MUTE});
+  for(const g of M.groups){h2(`${g.label} (${g.items.length})`);
+    for(const i of g.items){ensure(14);const col=hex2rgb(SEVCOL[i.severity]);pdf.setFillColor(...col);pdf.circle(MG+1.4,y+2.1,1.3,"F");
+      pdf.setFont("helvetica","bold");pdf.setFontSize(8.5);pdf.setTextColor(...col);const sv=i.severity.toUpperCase();pdf.text(sv,MG+4.5,y+3);const svw=pdf.getTextWidth(sv);
+      pdf.setTextColor(...BLUE);pdf.setFontSize(9.5);pdf.text(pdfSafe(i.location||"Document").slice(0,70),MG+7+svw,y+3);y+=5;
+      if(i.quote)text("« "+i.quote+" »",{size:9,style:"italic",color:MUTE,indent:4.5,gap:.8});
+      text(i.problem,{size:9.5,indent:4.5,gap:.8});
+      if(i.suggestion)text("-> "+i.suggestion,{size:9.5,color:[20,32,87],indent:4.5,gap:.8});
+      y+=2.5}}
+  y+=3; text("Pré-relecture automatique : elle ne remplace ni le PM, ni la Qualité, ni les alumni.",{size:8.5,style:"italic",color:MUTE});
+  const n=pdf.getNumberOfPages();for(let k=1;k<=n;k++){pdf.setPage(k);pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.setTextColor(...MUTE);pdf.text(`${k} / ${n}`,PW-MG,PH-8,{align:"right"})}
+  return pdf.output("blob");
 }
 
 /* ======================================================================
@@ -565,7 +816,7 @@ function toMarkdown(R){
    ====================================================================== */
 let FILE=null, BUF=null, LAST=null, filterCat="all", filterSev=new Set(SEV);
 const fileIn=$("#file"), drop=$("#drop");
-function setFile(f){if(!f)return;FILE=f;BUF=null;LAST=null;$("#fname").textContent=f.name+" · "+(f.size/1048576).toFixed(1)+" Mo";$("#go").disabled=false;$("#results").classList.add("hide");$("#steps").classList.add("hide")}
+function setFile(f){if(!f)return;FILE=f;BUF=null;LAST=null;$("#fname").textContent=f.name+" · "+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" Ko":(f.size/1048576).toFixed(1)+" Mo");$("#go").disabled=false;$("#results").classList.add("hide");$("#steps").classList.add("hide")}
 fileIn.addEventListener("change",()=>setFile(fileIn.files[0]));
 ["dragenter","dragover"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
 ["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
@@ -585,20 +836,22 @@ $("#go").addEventListener("click",async()=>{
     st.go("Contrôle de la charte visuelle IJC…"); const ch=checkCharte(doc); R.issues.push(...ch.issues);
     const auto={charte:[ch.score,`${ch.issues.length} écart(s) à la charte.`]}; let llm=null;
     const tooLong=doc.full.length>MAX_CHARS;
-    if(tooLong) R.warnings.push(`Document très long (${doc.full.length} caractères) : l'analyse par Claude est limitée à ${MAX_CHARS} caractères. Retirez les annexes et relancez.`);
-    if(sample&&!tooLong&&$("#o-ortho").checked){
-      try{st.go("Orthographe et grammaire…");const sp=await spellcheck(doc,t=>st.set(t));R.issues.push(...sp);const per=sp.length*1000/Math.max(1,words(doc.full));auto.forme=[Math.round(Math.max(0,5-per*.5)*100)/100,`${sp.length} faute(s) pour ${words(doc.full)} mots.`]}
+    if(tooLong) R.warnings.push(`Document très long (${doc.full.length} caractères) : l'analyse par l'IA est limitée à ${MAX_CHARS} caractères. Retirez les annexes et relancez.`);
+    const engines=[];
+    if(!tooLong&&$("#o-ortho").checked&&(AI||ORTHO_LT)){
+      try{st.go("Orthographe et grammaire…");const {list:sp,by}=await runSpelling(doc,t=>st.set(t));engines.push(by+" (orthographe)");R.issues.push(...sp);const per=sp.length*1000/Math.max(1,words(doc.full));auto.forme=[Math.round(Math.max(0,5-per*.5)*100)/100,`${sp.length} faute(s) pour ${words(doc.full)} mots (${by}).`]}
       catch(e){st.warn("Orthographe : "+(e.message||e.code));R.warnings.push("Orthographe non vérifiée : "+(e.message||e.code))}
     }
-    if(sample&&!tooLong&&$("#o-fond").checked){
+    if(AI&&!tooLong&&$("#o-fond").checked){
       let refs=[]; if($("#o-ref").checked&&REFS.length){st.go("Recherche de livrables similaires dans la base IJC…");refs=findRefs(doc);R.refs=[...new Set(refs.map(r=>r.ref.filename))]}
-      try{st.go("Analyse de fond par Claude (structure, cohérence, raisonnement, chiffres)… 1 à 3 minutes.");
-        const j=await deepReview(doc,refs); llm=j.criteria;
+      try{st.go(`Analyse de fond par ${AI.label} (structure, cohérence, raisonnement, chiffres)… 1 à 3 minutes.`);
+        const j=await deepReview(doc,refs,t=>st.set(t)); llm=j.criteria; engines.push(AI.label+" (analyse de fond)");
         Object.assign(R,{document_type:j.document_type||"",summary:j.summary||"",strengths:j.strengths||[],reference_comparison:j.reference_comparison||""});
-        for(const i of j.issues||[]){const sid=String(i.section_id||"").replace(/[\[\]]/g,"");R.issues.push({category:CAT[i.category]?i.category:"suggestion",severity:SEV.includes(i.severity)?i.severity:"mineur",section_id:sid,location:"",quote:String(i.quote||"").replace(/^[«"\s]+|[»"\s]+$/g,""),problem:String(i.problem||""),suggestion:String(i.suggestion||""),source:"claude"})}
+        for(const i of j.issues||[]){const sid=String(i.section_id||"").replace(/[\[\]]/g,"");R.issues.push({category:CAT[i.category]?i.category:"suggestion",severity:SEV.includes(i.severity)?i.severity:"mineur",section_id:sid,location:"",quote:String(i.quote||"").replace(/^[«"\s]+|[»"\s]+$/g,""),problem:String(i.problem||""),suggestion:String(i.suggestion||""),source:AI.id})}
       }catch(e){st.warn("Analyse de fond : "+(e.message||e.code));R.warnings.push("Analyse de fond non effectuée : "+(e.message||e.code))}
     }
     for(const i of R.issues){const s=doc.sections.find(x=>x.id===i.section_id);if(!i.location)i.location=s?s.loc:"Document";if(!s)i.section_id=""}
+    R.engine=engines.join(", ")||"contrôles automatiques";
     st.go("Calcul du score qualité…"); scoreReport(R,auto,llm);
     if(!R.summary)R.summary=`${R.issues.length} point(s) relevé(s) par les contrôles automatiques.`;
     R.doc=doc; st.end(); LAST=R; renderResults();
@@ -612,7 +865,7 @@ function ring(score){const r=62,c=2*Math.PI*r,v=Math.max(0,Math.min(100,score));
 function renderResults(){
   const R=LAST, el=$("#results"); el.classList.remove("hide");
   const cnt={}; for(const i of R.issues)cnt[i.category]=(cnt[i.category]||0)+1;
-  const canAnnot=R.doc.type!=="pdf"&&downloads;
+  const canSave=!!downloads||!IN_CLAUDE, canAnnot=R.doc.type!=="pdf"&&canSave;
   el.innerHTML=`
   ${R.warnings.map(w=>`<div class="alert">${esc(w)}</div>`).join("")}
   <div class="card" style="margin-top:20px">
@@ -624,8 +877,8 @@ function renderResults(){
     </div>
     <div class="actions">
       ${canAnnot?`<button class="btn" id="dl-annot">Télécharger le livrable annoté (.${R.doc.type})</button>`:""}
-      ${downloads?`<button class="btn ghost" id="dl-md">Télécharger le rapport (.md)</button>`:""}
-      <button class="btn ghost" id="cp-md">Copier le rapport</button><span class="note" id="dlmsg"></span>
+      ${canSave?`<button class="btn ghost" id="dl-docx">Rapport Word</button><button class="btn ghost" id="dl-pdf">Rapport PDF</button>`:""}
+      <button class="btn ghost" id="cp-txt">Copier le rapport</button><span class="note" id="dlmsg" aria-live="polite"></span>
     </div>
     <h3>Synthèse</h3><p class="prose">${esc(R.summary)}</p>
     ${R.strengths.length?`<h3>Points forts</h3><ul class="prose">${R.strengths.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}
@@ -640,11 +893,12 @@ function renderResults(){
   el.querySelectorAll("[data-sev]").forEach(c=>c.addEventListener("change",()=>{c.checked?filterSev.add(c.dataset.sev):filterSev.delete(c.dataset.sev);renderIssues()}));
   el.querySelectorAll("[data-cat]").forEach(b=>b.addEventListener("click",()=>{filterCat=b.dataset.cat;el.querySelectorAll("[data-cat]").forEach(x=>x.setAttribute("aria-pressed",x===b));renderIssues()}));
   const msg=t=>{$("#dlmsg").textContent=t};
-  const save=async(name,data)=>{try{await downloads.save({filename:name,data});msg("Fichier enregistré.")}catch(e){msg(e.code==="declined"?"Téléchargement annulé.":"Téléchargement impossible ici : "+(e.message||e.code))}};
+  const save=async(name,data)=>{try{await saveFile(name,data);msg("Fichier enregistré.")}catch(e){msg(saveErr(e))}};
   const stem=R.file.replace(/\.[^.]+$/,"");
   $("#dl-annot")?.addEventListener("click",async()=>{msg("Préparation du fichier annoté…");try{const blob=R.doc.type==="pptx"?await annotatePptx(BUF.slice(0),R.doc,R):await annotateDocx(BUF.slice(0),R.doc,R);if(!blob){msg("Annotation impossible.");return}await save(`${stem}_relu_IA.${R.doc.type}`,blob)}catch(e){msg("Annotation impossible : "+(e.message||e))}});
-  $("#dl-md")?.addEventListener("click",()=>save(`${stem}_rapport_IA.md`,toMarkdown(R)));
-  $("#cp-md").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(toMarkdown(R));msg("Rapport copié.")}catch(e){msg("Copie refusée par le navigateur.")}});
+  $("#dl-docx")?.addEventListener("click",async()=>{msg("Préparation du rapport Word…");try{await save(`${stem}_rapport_IA.docx`,await reportDocx(R))}catch(e){msg("Rapport impossible : "+(e.message||e))}});
+  $("#dl-pdf")?.addEventListener("click",async()=>{if(!window.jspdf){msg("Générateur PDF indisponible : utilisez le rapport Word.");return}msg("Préparation du rapport PDF…");try{await save(`${stem}_rapport_IA.pdf`,reportPdf(R))}catch(e){msg("Rapport impossible : "+(e.message||e))}});
+  $("#cp-txt").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(toPlainText(R));msg("Rapport copié : collez-le dans un mail ou dans Teams.")}catch(e){msg("Copie refusée par le navigateur.")}});
   el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 }
 function renderIssues(){
@@ -656,33 +910,43 @@ function renderIssues(){
    UI — reference base
    ====================================================================== */
 function renderRefs(){
-  $("#refcount").textContent=db?`Base de référence : ${REFS.length} livrable(s)`:"Base de référence indisponible dans cette vue";
+  $("#refcount").textContent=storeReady()?`Base de référence${db?"":" (sur cet appareil)"} : ${REFS.length} livrable(s)`:"Base de référence indisponible dans cette vue";
+  $("#storenote").textContent=db?"La base est partagée par toutes les personnes qui ouvrent cette page. Exportez-la pour la sauvegarder ou l'utiliser sur la version hors Claude.":"Sur cette version, la base est enregistrée dans ce navigateur. Pour la partager, exportez-la et envoyez le fichier à l'équipe (Teams, Drive…), jamais sur GitHub : elle contient le texte des livrables.";
   $("#reftitle").textContent=`Livrables dans la base (${REFS.length})`;
-  $("#reflist").innerHTML=!db?`<tr><td colspan="6" class="muted">Base indisponible : ouvrez la page sur claude.ai en étant connecté.</td></tr>`:REFS.length?REFS.map(r=>`<tr><td>${esc(r.filename)}</td><td>${esc(r.type||"—")}</td><td>${esc(r.mission||"—")}</td><td>${esc(r.year||"—")}</td><td>${esc((r.added||"").slice(0,10))}</td><td>${CAN_EDIT===false?"":`<button class="btn small ghost" data-del="${esc(r._id)}">Retirer</button>`}</td></tr>`).join(""):`<tr><td colspan="6" class="muted">Aucun livrable pour l'instant. Ajoutez des livrables validés ci-dessus.</td></tr>`;
-  $("#reflist").querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await db.doc("refs/"+b.dataset.del).delete()}catch(e){b.disabled=false;$("#addmsg").textContent="Suppression refusée : réservée au propriétaire et aux éditeurs."}}));
+  $("#reflist").innerHTML=!storeReady()?`<tr><td colspan="6" class="muted">Base indisponible dans ce navigateur (navigation privée ?).</td></tr>`:REFS.length?REFS.map(r=>`<tr><td>${esc(r.filename)}</td><td>${esc(r.type||"—")}</td><td>${esc(r.mission||"—")}</td><td>${esc(r.year||"—")}</td><td>${esc((r.added||"").slice(0,10))}</td><td>${CAN_EDIT===false?"":`<button class="btn small ghost" data-del="${esc(r._id)}">Retirer</button>`}</td></tr>`).join(""):`<tr><td colspan="6" class="muted">Aucun livrable pour l'instant. Ajoutez des livrables validés ci-dessus.</td></tr>`;
+  $("#reflist").querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await delRef(b.dataset.del)}catch(e){b.disabled=false;$("#addmsg").textContent="Suppression refusée : réservée au propriétaire et aux éditeurs."}}));
 }
 $("#addref").addEventListener("click",async()=>{
-  const files=[...$("#reffiles").files]; const m=$("#addmsg"); if(!db){m.textContent="Base indisponible.";return} if(!files.length){m.textContent="Choisissez au moins un fichier.";return}
+  const files=[...$("#reffiles").files]; const m=$("#addmsg"); if(!storeReady()){m.textContent="Base indisponible.";return} if(!files.length){m.textContent="Choisissez au moins un fichier.";return}
   $("#addref").disabled=true;
   for(const f of files){m.textContent="Lecture de "+f.name+"…";
     try{const doc=await parseFile(f.name,await f.arrayBuffer());
-      const id=(f.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+f.size).slice(0,80);
-      await db.doc("refs/"+id).set({filename:f.name,type:$("#r-type").value.trim(),mission:$("#r-mission").value.trim(),year:$("#r-year").value.trim(),added:new Date().toISOString(),lang:doc.lang,outline:doc.sections.filter(s=>s.title).map(s=>s.loc+" : "+s.title).slice(0,120),chunks:chunksOf(doc).slice(0,80)});
+      await putRef(refId(f.name,f.size),{filename:f.name,type:$("#r-type").value.trim(),mission:$("#r-mission").value.trim(),year:$("#r-year").value.trim(),added:new Date().toISOString(),lang:doc.lang,outline:doc.sections.filter(s=>s.title).map(s=>s.loc+" : "+s.title).slice(0,120),chunks:chunksOf(doc).slice(0,80)});
       m.textContent=f.name+" ajouté."}
     catch(e){m.textContent=f.name+" : "+(e.code==="permission_denied"||/perm/i.test(e.message||"")?"ajout réservé au propriétaire et aux éditeurs de la page.":(e.message||e.code))}}
   $("#addref").disabled=false;
 });
+$("#exportbase").addEventListener("click",async()=>{const m=$("#basemsg");
+  const data={format:"ijc-quality-base",version:1,exported:new Date().toISOString(),refs:REFS.map(({_id,...r})=>({id:_id,...r})),config:JSON.stringify(CFG)!==JSON.stringify(DEFAULTS)?CFG:null};
+  try{await saveFile(`base_livrables_IJC_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(data));m.textContent=`${REFS.length} livrable(s) exporté(s).`}catch(e){m.textContent=saveErr(e)}});
+$("#importbase").addEventListener("change",async ev=>{const f=ev.target.files[0],m=$("#basemsg");ev.target.value="";if(!f)return;
+  if(!storeReady()){m.textContent="Base indisponible.";return}
+  try{const d=JSON.parse(await f.text());if(d.format!=="ijc-quality-base"||!Array.isArray(d.refs))throw new Error("ce fichier n'est pas une base exportée par l'outil");
+    let n=0;for(const {id,...r} of d.refs){if(!r.filename)continue;m.textContent=`Import… ${n+1}/${d.refs.length}`;await putRef(String(id||refId(r.filename,n)).replace(/[^a-z0-9_.~:@+-]/gi,"-").slice(0,80),r);n++}
+    if(d.config){await saveCfg(d.config)}
+    m.textContent=`${n} livrable(s) importé(s)${d.config?" et réglages mis à jour":""}.`}
+  catch(e){m.textContent="Import impossible : "+(e.message||e.code)}});
 
 /* ======================================================================
    UI — method & settings
    ====================================================================== */
 function renderMethod(){
-  $("#gridtable").innerHTML=CFG.criteria.map(c=>`<tr><td>${esc(c.label)}</td><td>${esc(c.weight)}</td><td>${c.automatic?"automatique":"Claude"}</td></tr>`).join("");
+  $("#gridtable").innerHTML=CFG.criteria.map(c=>`<tr><td>${esc(c.label)}</td><td>${esc(c.weight)}</td><td>${c.automatic?"automatique":"IA"}</td></tr>`).join("");
   $("#readiness").textContent=`« Prêt pour la relecture alumni » si le score est d'au moins ${CFG.readiness.min_global_score}/100 et s'il y a au plus ${CFG.readiness.max_critical_issues} point critique.`;
   if(document.activeElement!==$("#cfg")) $("#cfg").value=JSON.stringify(CFG,null,2);
 }
-$("#savecfg").addEventListener("click",async()=>{const m=$("#cfgmsg");try{const v=JSON.parse($("#cfg").value);if(!Array.isArray(v.criteria)||!v.charte)throw new Error("criteria et charte sont obligatoires");if(!db)throw new Error("base indisponible");await db.doc("config/settings").set({json:JSON.stringify(v)});m.textContent="Réglages enregistrés."}catch(e){m.textContent="Non enregistré : "+(e.message||e.code)}});
-$("#resetcfg").addEventListener("click",async()=>{const m=$("#cfgmsg");try{if(db)await db.doc("config/settings").delete();CFG=structuredClone(DEFAULTS);renderMethod();m.textContent="Réglages par défaut rétablis."}catch(e){m.textContent="Impossible : "+(e.message||e.code)}});
+$("#savecfg").addEventListener("click",async()=>{const m=$("#cfgmsg");try{const v=JSON.parse($("#cfg").value);if(!Array.isArray(v.criteria)||!v.charte)throw new Error("criteria et charte sont obligatoires");await saveCfg(v);m.textContent="Réglages enregistrés."}catch(e){m.textContent="Non enregistré : "+(e.message||e.code)}});
+$("#resetcfg").addEventListener("click",async()=>{const m=$("#cfgmsg");try{await resetCfg();m.textContent="Réglages par défaut rétablis."}catch(e){m.textContent="Impossible : "+(e.message||e.code)}});
 
 /* ======================================================================
    Routing + capabilities
@@ -692,14 +956,21 @@ function route(){const v=(location.hash||"#relire").slice(1);const ok=["relire",
   document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok)&&a.setAttribute("aria-current","page"))}
 addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
 
-if(window.pdfjsLib&&window.pdfjsWorker){/* worker code loaded as a script: pdf.js runs it on the page */}
 (async()=>{
-  const c=window.claude; if(!c||!c.use){$("#noai").classList.remove("hide");renderRefs();return}
+  // claude.ai injects window.claude; give it a moment before deciding we run elsewhere
+  for(let k=0;k<10&&!(window.claude&&window.claude.use);k++) await sleep(100);
+  const c=window.claude; IN_CLAUDE=!!(c&&typeof c.use==="function"); ORTHO_LT=!IN_CLAUDE;
+  if(!IN_CLAUDE){
+    try{const r=await fetch("site-config.json",{cache:"no-store"});if(r.ok)SITE=await r.json()}catch(e){}
+    try{await IDB.open();await loadLocal()}catch(e){renderRefs()}
+    $("#aicard").classList.remove("hide"); fillAiForm(); AI=engineFrom(aiSettings()); updateAiUi(); return;
+  }
   const [s,d,dl,u]=await Promise.all(["sample","db","downloads","user"].map(n=>c.use(n).catch(()=>null)));
-  sample=s; db=d; downloads=dl;
+  db=d; downloads=dl; AI=s?makeClaude(s):null;
   if(u){try{CAN_EDIT=await u.canEdit()}catch(e){CAN_EDIT=null}}
-  if(CAN_EDIT===false){$("#addcard").innerHTML='<p class="note">Seuls le propriétaire et les éditeurs de cette page peuvent ajouter des livrables de référence.</p>';$("#savecfg").parentElement.classList.add("hide");$("#cfg").readOnly=true}
-  if(!sample){$("#noai").classList.remove("hide");["#o-ortho","#o-fond","#o-ref"].forEach(x=>{$(x).checked=false;$(x).disabled=true})}
+  if(CAN_EDIT===false){$("#addcard").innerHTML='<p class="note">Seuls le propriétaire et les éditeurs de cette page peuvent ajouter des livrables de référence.</p>';$("#savecfg").parentElement.classList.add("hide");$("#cfg").readOnly=true;$("#importlbl").classList.add("hide")}
+  if(!downloads)$("#exportbase").classList.add("hide");
+  updateAiUi();
   if(LAST) renderResults();
   if(!db){renderRefs();return}
   const timer=setTimeout(()=>{if(!REFS.length)$("#refcount").textContent="Base de référence : vide ou lente à charger"},10000);

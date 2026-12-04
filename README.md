@@ -8,26 +8,20 @@ Word, PDF) avant leur validation par le PM, le département Qualité et les alum
 
 ## 🚀 Utiliser l'outil (gratuit, sans installation)
 
-**👉 [Ouvrir l'AI Quality Assistant](https://claude.ai/artifact/WPDchy8vxZn6LGvGaZRAp2)**
-
-La version en ligne est la page [`web/index.html`](web/index.html), hébergée par Claude (claude.ai). Elle est **gratuite de A à Z** :
-
-- pas de serveur, de clé API, de base de données ni d'abonnement à payer ;
-- le livrable est lu **dans le navigateur** : il n'est jamais envoyé sur un serveur IJC et n'est pas conservé ;
-- l'analyse par Claude passe par le **compte Claude de la personne qui utilise la page** (un compte gratuit suffit, dans la limite de ses quotas) ;
-- la base des livrables de référence est stockée avec la page. Seuls le propriétaire et les éditeurs peuvent la modifier, et les autres utilisateurs la lisent.
-
-| | Version en ligne (`web/`) | Version Python (`app.py`) |
+| Version | Lien | IA utilisée |
 |---|---|---|
-| Coût | Gratuit | Clé API Anthropic payante + hébergement |
-| Orthographe | Claude | LanguageTool |
-| Comparaison aux anciens livrables | Recherche lexicale (BM25) | Embeddings + Qdrant |
-| Livrable annoté | Word (commentaires) et PowerPoint (post-its) | Word, PowerPoint et PDF |
-| Accès | Lien partagé depuis claude.ai | Mot de passe |
+| **Sur claude.ai** | **[Ouvrir l'AI Quality Assistant](https://claude.ai/artifact/WPDchy8vxZn6LGvGaZRAp2)** | Claude, via le compte de la personne |
+| **Site public** | **[mmalaisse.github.io/ProjetIAlivrableassistant](https://mmalaisse.github.io/ProjetIAlivrableassistant/)**, une fois activé ([guide, 1 minute](docs/MISE_EN_LIGNE_GRATUITE.md)) | Gemini gratuit, un « serveur IJC » avec code équipe, ou une autre API |
 
-Pour donner l'accès à l'équipe, ouvrez la page puis passez par **Partager**. Pour la base de référence, ajoutez les livrables validés depuis l'onglet « Base de référence ».
+Les deux versions sont la même page, [`web/index.html`](web/index.html). Elles sont **gratuites de A à Z** :
 
-La version Python, décrite ci-dessous, reste disponible pour un usage intensif ou auto-hébergé.
+- il n'y a ni serveur ni abonnement à payer ;
+- le livrable est lu **dans le navigateur**, puis oublié ;
+- le **rapport** se télécharge en **Word** ou en **PDF**, lisibles sur téléphone et tablette, avec le **livrable annoté** (commentaires Word, post-its PowerPoint) ;
+- sur le site public, l'orthographe est vérifiée par **LanguageTool**, gratuitement et sans clé ; l'analyse de fond passe par **Gemini** (clé gratuite) ou par le **serveur IJC** ([`worker/ijc-ai-proxy.js`](worker/ijc-ai-proxy.js), Cloudflare gratuit), qui cache la clé derrière un code équipe ;
+- la base des livrables de référence s'**exporte et s'importe** dans un fichier, à partager en interne mais jamais sur GitHub.
+
+Toutes les étapes de mise en ligne sont décrites dans [`docs/MISE_EN_LIGNE_GRATUITE.md`](docs/MISE_EN_LIGNE_GRATUITE.md). La version Python, décrite ci-dessous, reste disponible pour un usage auto-hébergé.
 
 ## Le problème
 
