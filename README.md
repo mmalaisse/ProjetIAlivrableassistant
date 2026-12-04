@@ -11,7 +11,7 @@ Word, PDF) avant leur validation par le PM, le département Qualité et les alum
 | Version | Lien | IA utilisée |
 |---|---|---|
 | **Sur claude.ai** | **[Ouvrir l'AI Quality Assistant](https://claude.ai/artifact/WPDchy8vxZn6LGvGaZRAp2)** | Claude, via le compte de la personne |
-| **Site public** | **[mmalaisse.github.io/ProjetIAlivrableassistant](https://mmalaisse.github.io/ProjetIAlivrableassistant/)**, une fois activé ([guide, 1 minute](docs/MISE_EN_LIGNE_GRATUITE.md)) | Gemini gratuit, un « serveur IJC » avec code équipe, ou une autre API |
+| **Site public** | **[mmalaisse.github.io/ProjetIAlivrableassistant](https://mmalaisse.github.io/ProjetIAlivrableassistant/)** | Gemini gratuit, un « serveur IJC » avec code équipe, ou une autre API |
 
 Les deux versions sont la même page, [`web/index.html`](web/index.html). Elles sont **gratuites de A à Z** :
 
@@ -20,6 +20,7 @@ Les deux versions sont la même page, [`web/index.html`](web/index.html). Elles 
 - le **rapport** se télécharge en **Word** ou en **PDF**, lisibles sur téléphone et tablette, avec le **livrable annoté** (commentaires Word, post-its PowerPoint) ;
 - sur le site public, l'orthographe est vérifiée par **LanguageTool**, gratuitement et sans clé ; l'analyse de fond passe par **Gemini** (clé gratuite) ou par le **serveur IJC** ([`worker/ijc-ai-proxy.js`](worker/ijc-ai-proxy.js), Cloudflare gratuit), qui cache la clé derrière un code équipe ;
 - la base des livrables de référence s'**exporte et s'importe** dans un fichier, à partager en interne mais jamais sur GitHub.
+- le site public est **protégé par deux codes** : un code d'accès pour les membres, un code admin pour gérer la base et les réglages (voir [docs/SECURITE.md](docs/SECURITE.md)).
 
 Toutes les étapes de mise en ligne sont décrites dans [`docs/MISE_EN_LIGNE_GRATUITE.md`](docs/MISE_EN_LIGNE_GRATUITE.md). La version Python, décrite ci-dessous, reste disponible pour un usage auto-hébergé.
 

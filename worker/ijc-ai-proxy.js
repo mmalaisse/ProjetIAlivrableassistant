@@ -36,6 +36,10 @@ export default {
         headers: { ...cors, "content-type": "application/json; charset=utf-8" },
       });
 
+    // Calls from another website are refused (browsers send Origin; tools that omit it still need the team code).
+    if (!allowed.includes("*") && origin && !allowed.includes(origin)) {
+      return new Response("Origine non autorisée.", { status: 403 });
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (request.method !== "POST") return json({ error: "Utilisez POST." }, 405);
     if (!env.TEAM_CODE || !env.GEMINI_API_KEY) {

@@ -7,5 +7,11 @@
     "salt": "G5A9FxZVyHbFnxbHkIq4qg==",
     "iv": "A2gOP5kqDyg3LxTB",
     "ct": "N72JZlqlKBTHGIHNZvSg9PJWLql99/9s6CT295EKJP7jOAM8ldeIFQeMXaoGuusl8U87RswzECkggn/vH0+oWPTxlqV+"
+  },
+  "admin": {
+    "kdf": "PBKDF2-SHA256",
+    "iter": 600000,
+    "salt": "tGWO/RfbR+lmgmjs+kvLCw==",
+    "hash": "RsWyEXpwZTGVgt61SUQxuOnJv+EJUquRzP7hZuWDzzI="
   }
 }

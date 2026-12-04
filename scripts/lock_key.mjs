@@ -7,6 +7,10 @@
 //   GEMINI_API_KEY=... node scripts/lock_key.mjs            -> generates a new access code
 //   GEMINI_API_KEY=... ACCESS_CODE=... node scripts/lock_key.mjs
 // It updates web/site-config.json and prints the access code to give to the team.
+//
+// Admin code (base management and settings): a separate code, of which only a
+// PBKDF2 hash is published. Generated each run unless ADMIN_CODE is given;
+// ADMIN_ONLY=1 changes the admin code without touching the encrypted key.
 import { webcrypto as crypto } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -36,17 +40,31 @@ export async function lock(key, code) {
   return { kdf: "PBKDF2-SHA256", iter: ITERATIONS, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
 }
 
+export async function adminHash(code) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(normalizeCode(code)), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: ITERATIONS, hash: "SHA-256" }, base, 256);
+  return { kdf: "PBKDF2-SHA256", iter: ITERATIONS, salt: b64(salt), hash: b64(new Uint8Array(bits)) };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const key = (process.env.GEMINI_API_KEY || "").trim();
-  if (!key) {
+  const adminOnly = process.env.ADMIN_ONLY === "1";
+  if (!key && !adminOnly) {
     console.error("Indiquez la clé : GEMINI_API_KEY=... node scripts/lock_key.mjs");
     process.exit(1);
   }
-  const code = process.env.ACCESS_CODE || newCode();
   const path = new URL("../web/site-config.json", import.meta.url);
   const config = JSON.parse(readFileSync(path, "utf8"));
-  config.locked = await lock(key, code);
+  const admin = process.env.ADMIN_CODE || newCode();
+  config.admin = await adminHash(admin);
+  if (!adminOnly) {
+    const code = process.env.ACCESS_CODE || newCode();
+    if (normalizeCode(code) === normalizeCode(admin)) throw new Error("Le code admin doit être différent du code d'accès.");
+    config.locked = await lock(key, code);
+    console.log("Code d'accès à donner à l'équipe : " + code);
+  }
   writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
-  console.log("web/site-config.json mis à jour (clé chiffrée).");
-  console.log("Code d'accès à donner à l'équipe : " + code);
+  console.log("Code admin (responsables uniquement) : " + admin);
+  console.log("web/site-config.json mis à jour.");
 }

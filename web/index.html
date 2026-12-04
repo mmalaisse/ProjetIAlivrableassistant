@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin">
+<script>
+/* Standalone site (top-level window): strict Content-Security-Policy, and no framing by another site.
+   Inside claude.ai the page runs in Claude's frame, which applies its own policy. */
+(function(){
+  if(window.top!==window.self){if(/\.github\.io$/.test(location.hostname)){document.documentElement.innerHTML="";throw new Error("framing refused")}return}
+  var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";
+  m.content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; "
+    +"connect-src 'self' https://generativelanguage.googleapis.com https://api.languagetool.org https://*.workers.dev https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.openai.com; "
+    +"worker-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'";
+  document.head.appendChild(m);
+})();
+</script>
 <title>Pré-relecture IA · IJC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -95,6 +108,8 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
 .form3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 @media(max-width:700px){.form3{grid-template-columns:minmax(0,1fr)}}
 .muted{color:var(--mute)}.hide{display:none!important}
+body:not(.admin) .admin-only{display:none!important}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px}.foot a{color:var(--mute)}body.locked .foot{display:none}
 label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld input,label.fld select{margin-top:4px;font-weight:400}
 .aibox{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
 #lock{display:none;max-width:460px;margin:clamp(20px,6vh,70px) auto}body.locked #lock{display:block}body.locked main .view,body.locked nav{display:none!important}
@@ -185,7 +200,7 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
 <section id="v-base" class="view">
   <h2>Base des livrables de référence</h2>
   <p class="prose">Les livrables <b>validés</b> ajoutés ici servent d'exemples à l'IA : à chaque relecture, l'outil retrouve les plans et passages les plus proches et les donne à lire à l'IA. Rien n'est « entraîné » : un livrable ajouté sert immédiatement. Sur claude.ai, seuls le propriétaire et les éditeurs de la page peuvent ajouter ou retirer un livrable.</p>
-  <div class="card" id="addcard">
+  <div class="card admin-only" id="addcard">
     <h3>Ajouter des livrables validés</h3>
     <div class="refdrop" id="refdrop">
       <input type="file" id="reffiles" accept=".pptx,.docx,.pdf" multiple>
@@ -204,7 +219,7 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
   <div class="card" style="margin-top:20px">
     <h3>Partager la base</h3>
     <p class="note" id="storenote"></p>
-    <div class="actions"><button class="btn small ghost" id="exportbase">Exporter la base (.json)</button>
+    <div class="actions"><button class="btn small ghost admin-only" id="exportbase">Exporter la base (.json)</button>
       <label class="btn small ghost" for="importbase" id="importlbl">Importer une base (.json)</label><input type="file" id="importbase" accept=".json,application/json" class="hide"></div>
     <p class="note" id="basemsg" aria-live="polite"></p>
   </div>
@@ -228,18 +243,35 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
     <h3>Grille Qualité</h3>
     <div class="scroll"><table class="stack"><thead><tr><th>Critère</th><th>Poids</th><th>Mode</th></tr></thead><tbody id="gridtable"></tbody></table></div>
     <p class="note" id="readiness"></p>
-    <h3>Réglages (propriétaire et éditeurs)</h3>
+    <div class="admin-only" id="settingsblock">
+    <h3>Réglages (administrateurs)</h3>
     <p class="note">Grille Qualité, charte et livrable type au format JSON. Les modifications s'appliquent à toutes les personnes qui utilisent la page.</p>
     <textarea id="cfg" spellcheck="false" aria-label="Réglages JSON"></textarea>
     <div class="actions"><button class="btn small" id="savecfg">Enregistrer les réglages</button><button class="btn small ghost" id="resetcfg">Revenir aux réglages par défaut</button><span class="note" id="cfgmsg"></span></div>
+    </div>
+  </div>
+</section>
+<!-- ======================= ADMIN ======================= -->
+<section id="v-admin" class="view">
+  <div class="card" style="max-width:520px">
+    <h2>Espace admin</h2>
+    <div id="admin-login">
+      <p>Réservé aux responsables (Qualité, PM). Le mode admin permet de gérer la base de référence et les réglages de la grille.</p>
+      <form id="adminform"><label class="fld">Code admin<input type="password" id="admincode" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+        <button class="btn" id="adminbtn">Entrer</button></form>
+    </div>
+    <div id="admin-on" class="hide"><p>Mode admin actif pour cet onglet. Il se désactive à la fermeture de l'onglet.</p>
+      <div class="actions"><a class="btn small" href="#base">Gérer la base</a><a class="btn small ghost" href="#methode">Réglages</a><button class="btn small ghost" id="adminoff">Quitter le mode admin</button></div></div>
+    <p class="note" id="adminmsg" aria-live="polite"></p>
   </div>
 </section>
 </main>
+<footer class="foot hide" id="foot"><a href="#admin">Espace admin</a></footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf.worker.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
 <script>
 {
 /* ======================================================================
@@ -587,11 +619,11 @@ const IDB={db:null,
   get(k){return new Promise((res,rej)=>{const t=this.db.transaction("kv").objectStore("kv").get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error)})},
   set(k,v){return new Promise((res,rej)=>{const tx=this.db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}};
 const storeReady=()=>!!(db||IDB.db);
-async function loadLocal(){const all=(await IDB.get("refs"))||{};REFS=Object.entries(all).map(([k,v])=>({...v,_id:k}));const c=await IDB.get("config");CFG=c?{...structuredClone(DEFAULTS),...c}:structuredClone(DEFAULTS);renderRefs();renderMethod()}
-async function putRef(id,data){if(db) return db.doc("refs/"+id).set(data);const all=(await IDB.get("refs"))||{};all[id]=data;await IDB.set("refs",all);await loadLocal()}
-async function delRef(id){if(db) return db.doc("refs/"+id).delete();const all=(await IDB.get("refs"))||{};delete all[id];await IDB.set("refs",all);await loadLocal()}
-async function saveCfg(v){if(db) return db.doc("config/settings").set({json:JSON.stringify(v)});if(!IDB.db) throw new Error("stockage indisponible");await IDB.set("config",v);CFG={...structuredClone(DEFAULTS),...v};renderMethod()}
-async function resetCfg(){if(db) await db.doc("config/settings").delete();else if(IDB.db) await IDB.set("config",null);CFG=structuredClone(DEFAULTS);renderMethod()}
+async function loadLocal(){const all=(await IDB.get("refs"))||{};REFS=Object.entries(all).map(([k,v])=>({...v,_id:k}));CFG=cfgFrom(await IDB.get("config"));renderRefs();renderMethod()}
+async function putRef(id,data){data=sanitizeRef(data);if(db) return db.doc("refs/"+id).set(data);const all=(await IDB.get("refs"))||{};all[id]=data;await IDB.set("refs",all);await loadLocal()}
+async function delRef(id){if(!isAdmin()) throw new Error("réservé aux administrateurs");if(db) return db.doc("refs/"+id).delete();const all=(await IDB.get("refs"))||{};delete all[id];await IDB.set("refs",all);await loadLocal()}
+async function saveCfg(v){if(!isAdmin()) throw new Error("réservé aux administrateurs");v=sanitizeCfg(v);if(db) return db.doc("config/settings").set({json:JSON.stringify(v)});if(!IDB.db) throw new Error("stockage indisponible");await IDB.set("config",v);CFG=cfgFrom(v);renderMethod()}
+async function resetCfg(){if(!isAdmin()) throw new Error("réservé aux administrateurs");if(db) await db.doc("config/settings").delete();else if(IDB.db) await IDB.set("config",null);CFG=structuredClone(DEFAULTS);renderMethod()}
 const refId=(name,size)=>(name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+size).slice(0,80);
 
 /* Files: claude.ai "downloads" capability, or a plain browser download */
@@ -621,12 +653,56 @@ function setupLock(){
   document.body.classList.add("locked"); setTimeout(()=>$("#lockcode").focus(),50);
 }
 $("#lockform").addEventListener("submit",async ev=>{ev.preventDefault();const m=$("#lockmsg"),btn=$("#lockbtn");btn.disabled=true;m.textContent="Vérification…";
-  try{const key=await unlockKey($("#lockcode").value,SITE.locked);
+  try{await throttle();const key=await unlockKey($("#lockcode").value,SITE.locked);FAILS=0;
     if($("#lockremember").checked) LS.set("ijc-unlocked",{ct:SITE.locked.ct,key}); else localStorage.removeItem?.("ijc-unlocked");
     $("#lockcode").value="";m.textContent="";startLocked(key)}
-  catch(e){m.textContent=window.crypto?.subtle?"Code incorrect.":"Ce navigateur ne peut pas déverrouiller l'outil : ouvrez le site en https."}
+  catch(e){FAILS++;m.textContent=window.crypto?.subtle?"Code incorrect.":"Ce navigateur ne peut pas déverrouiller l'outil : ouvrez le site en https."}
   btn.disabled=false});
 $("#relock").addEventListener("click",()=>{try{localStorage.removeItem("ijc-unlocked")}catch(e){}AI=null;updateAiUi();$("#relockrow").classList.add("hide");document.body.classList.add("locked")});
+
+/* ======================================================================
+   Input validation: settings and reference bases may come from an imported file
+   ====================================================================== */
+const MAX_FILE=80*1048576, MAX_IMPORT=30*1048576;
+const _num=(x,d,min,max)=>{x=Number(x);return Number.isFinite(x)?Math.min(max,Math.max(min,x)):d}, _str=(x,n)=>String(x??"").slice(0,n), _arr=(a,f,n)=>Array.isArray(a)?a.slice(0,n).map(f):[];
+function sanitizeCfg(v){
+  if(!v||typeof v!=="object") throw new Error("réglages invalides");
+  const D=DEFAULTS, ch=v.charte&&typeof v.charte==="object"?v.charte:{};
+  const list=(a,n,m,def)=>{const l=_arr(a,x=>_str(x,m).trim(),n).filter(Boolean);return l.length?l:structuredClone(def)};
+  const criteria=_arr(v.criteria,c=>({id:_str(c?.id,40).replace(/[^a-z0-9_-]/gi,""),label:_str(c?.label,150),weight:_num(c?.weight,1,0,10),automatic:["forme","charte"].includes(c?.id)&&!!c?.automatic,guidance:_str(c?.guidance,3000)}),20).filter(c=>c.id&&c.label);
+  return {
+    readiness:{min_global_score:_num(v.readiness?.min_global_score,70,0,100),max_critical_issues:_num(v.readiness?.max_critical_issues,0,0,99)},
+    criteria:criteria.length?criteria:structuredClone(D.criteria),
+    charte:{fonts:list(ch.fonts,20,60,D.charte.fonts),fonts_docx_pdf:list(ch.fonts_docx_pdf,20,60,D.charte.fonts_docx_pdf),
+      palette:(()=>{const l=_arr(ch.palette,x=>_str(x,7).replace("#","").toUpperCase(),40).filter(x=>/^[0-9A-F]{6}$/.test(x));return l.length?l:structuredClone(D.charte.palette)})(),
+      tolerance:_num(ch.tolerance,30,0,200),min_pptx_pt:_num(ch.min_pptx_pt,12,4,40),min_body_pt:_num(ch.min_body_pt,10,4,40),ratio:_num(ch.ratio,1.78,.5,3),
+      max_words_per_slide:_num(ch.max_words_per_slide,170,10,2000),source_keywords:list(ch.source_keywords,60,40,D.charte.source_keywords)},
+    dictionnaire:list(v.dictionnaire,3000,60,D.dictionnaire),
+    livrable_type:_str(v.livrable_type||D.livrable_type,20000)};
+}
+const cfgFrom=v=>{try{return v?sanitizeCfg(v):structuredClone(DEFAULTS)}catch(e){return structuredClone(DEFAULTS)}};
+const sanitizeRef=r=>({filename:_str(r?.filename,200),type:_str(r?.type,100),mission:_str(r?.mission,100),year:_str(r?.year,30),added:_str(r?.added,40),lang:_str(r?.lang,5),
+  outline:_arr(r?.outline,x=>_str(x,300),200),chunks:_arr(r?.chunks,c=>({loc:_str(c?.loc,120),text:_str(c?.text,4000)}),100)});
+
+/* ======================================================================
+   Admin mode. Standalone site: a separate admin code (only its PBKDF2 hash is published).
+   claude.ai: the page's editors. Everything here is client-side: it keeps members from
+   changing the base and the settings by mistake; each person's changes only affect their own device.
+   ====================================================================== */
+const isAdmin=()=>document.body.classList.contains("admin");
+function setAdmin(on){document.body.classList.toggle("admin",!!on);$("#admin-login").classList.toggle("hide",!!on);$("#admin-on").classList.toggle("hide",!on);renderRefs();renderMethod();$("#cfg").readOnly=!on}
+async function pbkdf2(code,salt,iter){const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(normCode(code)),"PBKDF2",false,["deriveBits"]);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:b(salt),iterations:iter,hash:"SHA-256"},base,256));
+  return btoa(String.fromCharCode(...bits))}
+let FAILS=0;
+const throttle=async()=>{if(FAILS>=3)await sleep(Math.min(30,2**(FAILS-3))*1000)};
+$("#adminform").addEventListener("submit",async ev=>{ev.preventDefault();const m=$("#adminmsg"),btn=$("#adminbtn");btn.disabled=true;m.textContent="Vérification…";
+  try{await throttle();const box=SITE.admin;const h=await pbkdf2($("#admincode").value,box.salt,box.iter);
+    if(h!==box.hash){FAILS++;m.textContent="Code admin incorrect.";return}
+    FAILS=0;try{sessionStorage.setItem("ijc-admin",box.hash)}catch(e){}$("#admincode").value="";m.textContent="";setAdmin(true)}
+  catch(e){m.textContent="Vérification impossible : "+(e.message||e)}finally{btn.disabled=false}});
+$("#adminoff").addEventListener("click",()=>{try{sessionStorage.removeItem("ijc-admin")}catch(e){}setAdmin(false);$("#adminmsg").textContent="Mode admin désactivé."});
 
 /* ======================================================================
    AI calls (Claude in claude.ai, otherwise the configured engine)
@@ -881,7 +957,7 @@ function reportPdf(R){
    ====================================================================== */
 let FILE=null, BUF=null, LAST=null, filterCat="all", filterSev=new Set(SEV);
 const fileIn=$("#file"), drop=$("#drop");
-function setFile(f){if(!f)return;FILE=f;BUF=null;LAST=null;$("#fname").textContent=f.name+" · "+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" Ko":(f.size/1048576).toFixed(1)+" Mo");$("#go").disabled=false;$("#results").classList.add("hide");$("#steps").classList.add("hide")}
+function setFile(f){if(!f)return;if(f.size>MAX_FILE){$("#fname").textContent=f.name+" : fichier trop volumineux (80 Mo maximum). Retirez les vidéos ou images lourdes.";return}FILE=f;BUF=null;LAST=null;$("#fname").textContent=f.name+" · "+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" Ko":(f.size/1048576).toFixed(1)+" Mo");$("#go").disabled=false;$("#results").classList.add("hide");$("#steps").classList.add("hide")}
 fileIn.addEventListener("change",()=>setFile(fileIn.files[0]));
 ["dragenter","dragover"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add("over")}));
 ["dragleave","drop"].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove("over")}));
@@ -978,17 +1054,18 @@ function renderRefs(){
   $("#refcount").textContent=storeReady()?`Base de référence${db?"":" (sur cet appareil)"} : ${REFS.length} livrable(s)`:"Base de référence indisponible dans cette vue";
   $("#storenote").textContent=db?"La base est partagée par toutes les personnes qui ouvrent cette page. Exportez-la pour la sauvegarder ou l'utiliser sur la version hors Claude.":"Sur cette version, la base est enregistrée dans ce navigateur. Pour la partager, exportez-la et envoyez le fichier à l'équipe (Teams, Drive…), jamais sur GitHub : elle contient le texte des livrables.";
   $("#reftitle").textContent=`Livrables dans la base (${REFS.length})`;
-  $("#reflist").innerHTML=!storeReady()?`<tr><td colspan="6" class="muted">Base indisponible dans ce navigateur (navigation privée ?).</td></tr>`:REFS.length?REFS.map(r=>`<tr><td>${esc(r.filename)}</td><td>${esc(r.type||"—")}</td><td>${esc(r.mission||"—")}</td><td>${esc(r.year||"—")}</td><td>${esc((r.added||"").slice(0,10))}</td><td>${CAN_EDIT===false?"":`<button class="btn small ghost" data-del="${esc(r._id)}">Retirer</button>`}</td></tr>`).join(""):`<tr><td colspan="6" class="muted">Aucun livrable pour l'instant. Ajoutez des livrables validés ci-dessus.</td></tr>`;
+  $("#reflist").innerHTML=!storeReady()?`<tr><td colspan="6" class="muted">Base indisponible dans ce navigateur (navigation privée ?).</td></tr>`:REFS.length?REFS.map(r=>`<tr><td>${esc(r.filename)}</td><td>${esc(r.type||"—")}</td><td>${esc(r.mission||"—")}</td><td>${esc(r.year||"—")}</td><td>${esc((r.added||"").slice(0,10))}</td><td>${isAdmin()?`<button class="btn small ghost" data-del="${esc(r._id)}">Retirer</button>`:""}</td></tr>`).join(""):`<tr><td colspan="6" class="muted">Aucun livrable pour l'instant. Ajoutez des livrables validés ci-dessus.</td></tr>`;
   $("#reflist").querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await delRef(b.dataset.del)}catch(e){b.disabled=false;$("#addmsg").textContent="Suppression refusée : réservée au propriétaire et aux éditeurs."}}));
 }
 let REF_SEL=[];
 function renderRefSel(){$("#refsel").innerHTML=REF_SEL.map((f,i)=>`<li><span>${esc(f.name)} <span class="muted">· ${f.size<1048576?Math.max(1,Math.round(f.size/1024))+" Ko":(f.size/1048576).toFixed(1)+" Mo"}</span></span><button type="button" data-rm="${i}" aria-label="Retirer ${esc(f.name)}">Retirer</button></li>`).join("");
   $("#refsel").querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{REF_SEL.splice(+b.dataset.rm,1);renderRefSel()}));
   $("#addref").textContent=REF_SEL.length>1?`Ajouter ces ${REF_SEL.length} livrables à la base`:"Ajouter à la base"}
-function addRefFiles(list){const ok=/\.(pptx|docx|pdf)$/i;let skipped=0;for(const f of list){if(!ok.test(f.name)){skipped++;continue}if(!REF_SEL.some(x=>x.name===f.name&&x.size===f.size))REF_SEL.push(f)}renderRefSel();$("#addmsg").textContent=skipped?`${skipped} fichier(s) ignoré(s) : formats acceptés .pptx, .docx, .pdf.`:""}
+function addRefFiles(list){const ok=/\.(pptx|docx|pdf)$/i;let skipped=0;for(const f of list){if(!ok.test(f.name)||f.size>MAX_FILE){skipped++;continue}if(!REF_SEL.some(x=>x.name===f.name&&x.size===f.size))REF_SEL.push(f)}renderRefSel();$("#addmsg").textContent=skipped?`${skipped} fichier(s) ignoré(s) : formats acceptés .pptx, .docx, .pdf, 80 Mo maximum.`:""}
 $("#reffiles").addEventListener("change",ev=>{addRefFiles(ev.target.files);ev.target.value=""});
 {const z=$("#refdrop");["dragenter","dragover"].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.add("over")}));["dragleave","drop"].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.remove("over")}));z.addEventListener("drop",ev=>addRefFiles(ev.dataTransfer.files))}
 $("#addref").addEventListener("click",async()=>{
+  if(!isAdmin()) return;
   const files=[...REF_SEL]; const m=$("#addmsg"); if(!storeReady()){m.textContent="Base indisponible.";return} if(!files.length){m.textContent="Choisissez au moins un fichier.";return}
   $("#addref").disabled=true; const failed=[], done=[];
   for(const f of files){m.textContent="Lecture de "+f.name+"…";
@@ -1000,15 +1077,18 @@ $("#addref").addEventListener("click",async()=>{
   if(files.length>1&&!failed.length) m.textContent=`${done.length} livrables ajoutés à la base.`;
   $("#addref").disabled=false;
 });
-$("#exportbase").addEventListener("click",async()=>{const m=$("#basemsg");
+$("#exportbase").addEventListener("click",async()=>{const m=$("#basemsg"); if(!isAdmin()) return;
   const data={format:"ijc-quality-base",version:1,exported:new Date().toISOString(),refs:REFS.map(({_id,...r})=>({id:_id,...r})),config:JSON.stringify(CFG)!==JSON.stringify(DEFAULTS)?CFG:null};
   try{await saveFile(`base_livrables_IJC_${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(data));m.textContent=`${REFS.length} livrable(s) exporté(s).`}catch(e){m.textContent=saveErr(e)}});
 $("#importbase").addEventListener("change",async ev=>{const f=ev.target.files[0],m=$("#basemsg");ev.target.value="";if(!f)return;
   if(!storeReady()){m.textContent="Base indisponible.";return}
+  if(f.size>MAX_IMPORT){m.textContent="Fichier trop volumineux pour une base (30 Mo maximum).";return}
+  if(db&&!isAdmin()){m.textContent="Import réservé aux éditeurs de la page.";return}
   try{const d=JSON.parse(await f.text());if(d.format!=="ijc-quality-base"||!Array.isArray(d.refs))throw new Error("ce fichier n'est pas une base exportée par l'outil");
+    if(d.refs.length>500) throw new Error("plus de 500 livrables : fichier refusé");
     let n=0;for(const {id,...r} of d.refs){if(!r.filename)continue;m.textContent=`Import… ${n+1}/${d.refs.length}`;await putRef(String(id||refId(r.filename,n)).replace(/[^a-z0-9_.~:@+-]/gi,"-").slice(0,80),r);n++}
-    if(d.config){await saveCfg(d.config)}
-    m.textContent=`${n} livrable(s) importé(s)${d.config?" et réglages mis à jour":""}.`}
+    const withCfg=!!d.config&&isAdmin(); if(withCfg){await saveCfg(d.config)}
+    m.textContent=`${n} livrable(s) importé(s)${withCfg?" et réglages mis à jour":d.config?" (réglages du fichier ignorés : réservés aux administrateurs)":""}.`}
   catch(e){m.textContent="Import impossible : "+(e.message||e.code)}});
 
 /* ======================================================================
@@ -1025,7 +1105,7 @@ $("#resetcfg").addEventListener("click",async()=>{const m=$("#cfgmsg");try{await
 /* ======================================================================
    Routing + capabilities
    ====================================================================== */
-function route(){const v=(location.hash||"#relire").slice(1);const ok=["relire","base","methode"].includes(v)?v:"relire";
+function route(){const v=(location.hash||"#relire").slice(1);const ok=["relire","base","methode","admin"].includes(v)?v:"relire";
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+ok));
   document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok)&&a.setAttribute("aria-current","page"))}
 addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
@@ -1037,12 +1117,15 @@ addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
   if(!IN_CLAUDE){
     try{const r=await fetch("site-config.json",{cache:"no-store"});if(r.ok)SITE=await r.json()}catch(e){}
     try{await IDB.open();await loadLocal()}catch(e){renderRefs()}
+    $("#foot").classList.toggle("hide",!SITE.admin?.hash);
+    if(SITE.admin?.hash){let s0=null;try{s0=sessionStorage.getItem("ijc-admin")}catch(e){}setAdmin(s0===SITE.admin.hash)}else setAdmin(true);   // no admin code configured: personal use
     if(SITE.locked?.ct){setupLock();return}
     $("#aicard").classList.remove("hide"); fillAiForm(); AI=engineFrom(aiSettings()); updateAiUi(); return;
   }
   const [s,d,dl,u]=await Promise.all(["sample","db","downloads","user"].map(n=>c.use(n).catch(()=>null)));
   db=d; downloads=dl; AI=s?makeClaude(s):null;
   if(u){try{CAN_EDIT=await u.canEdit()}catch(e){CAN_EDIT=null}}
+  setAdmin(CAN_EDIT!==false);
   if(CAN_EDIT===false){$("#addcard").innerHTML='<p class="note">Seuls le propriétaire et les éditeurs de cette page peuvent ajouter des livrables de référence.</p>';$("#savecfg").parentElement.classList.add("hide");$("#cfg").readOnly=true;$("#importlbl").classList.add("hide")}
   if(!downloads)$("#exportbase").classList.add("hide");
   updateAiUi();
@@ -1050,7 +1133,7 @@ addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
   if(!db){renderRefs();return}
   const timer=setTimeout(()=>{if(!REFS.length)$("#refcount").textContent="Base de référence : vide ou lente à charger"},10000);
   db.collection("refs").onSnapshot(snap=>{clearTimeout(timer);REFS=snap.docs.map(x=>({...x.data(),_id:x.id}));renderRefs()},()=>{clearTimeout(timer);renderRefs()});
-  db.doc("config/settings").onSnapshot(snap=>{try{const j=snap&&snap.exists&&snap.data()?.json;CFG=j?{...structuredClone(DEFAULTS),...JSON.parse(j)}:structuredClone(DEFAULTS)}catch(e){CFG=structuredClone(DEFAULTS)}renderMethod()},()=>{});
+  db.doc("config/settings").onSnapshot(snap=>{try{const j=snap&&snap.exists&&snap.data()?.json;CFG=cfgFrom(j?JSON.parse(j):null)}catch(e){CFG=structuredClone(DEFAULTS)}renderMethod()},()=>{});
 })();
 }
 </script>
