@@ -40,6 +40,11 @@ main{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 60p
 .drop.over{background:light-dark(#e6e5ff,#24236a)}
 .drop strong{display:block;font-size:20px;color:var(--blue)}
 .drop input{position:absolute;opacity:0;pointer-events:none;width:1px}
+.drop .btn{display:inline-block;margin:14px 0 8px;pointer-events:none}
+.refdrop{border:2px dashed var(--blue);border-radius:14px;padding:22px 18px;background:var(--soft);text-align:center;margin-bottom:12px}
+.refdrop.over{background:light-dark(#e6e5ff,#24236a)}.refdrop input{position:absolute;opacity:0;pointer-events:none;width:1px}
+.sel{list-style:none;padding:0;margin:12px 0 0;text-align:left}.sel li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;background:var(--paper);border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.sel li span{overflow-wrap:anywhere}.sel button{flex:none;border:0;background:none;color:var(--pink);font:600 14px Raleway,sans-serif;cursor:pointer;padding:6px 8px;min-height:36px}
 .fname{margin-top:10px;font-weight:600;overflow-wrap:anywhere}
 label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
 label.chk input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--band)}
@@ -133,7 +138,8 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
       <label class="drop" id="drop" for="file">
         <input type="file" id="file" accept=".pptx,.docx,.pdf">
         <strong>Déposez votre livrable</strong>
-        <span class="muted">PowerPoint, Word ou PDF · ou cliquez pour choisir</span>
+        <span class="btn" aria-hidden="true">Choisir un fichier</span><br>
+        <span class="muted">PowerPoint, Word ou PDF · ou glissez-le ici</span>
         <div class="fname" id="fname"></div>
       </label>
       <p class="note" id="privacy">Le fichier est lu dans votre navigateur et n'est pas conservé.</p>
@@ -178,10 +184,15 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
 <!-- ======================= BASE ======================= -->
 <section id="v-base" class="view">
   <h2>Base des livrables de référence</h2>
-  <p class="prose">Les livrables <b>validés</b> ajoutés ici servent d'exemples à l'IA : à chaque relecture, l'outil retrouve les plans et passages les plus proches et les donne à lire à Claude. Rien n'est « entraîné » : un livrable ajouté sert immédiatement. Seuls le propriétaire et les éditeurs de cette page peuvent ajouter ou retirer un livrable.</p>
+  <p class="prose">Les livrables <b>validés</b> ajoutés ici servent d'exemples à l'IA : à chaque relecture, l'outil retrouve les plans et passages les plus proches et les donne à lire à l'IA. Rien n'est « entraîné » : un livrable ajouté sert immédiatement. Sur claude.ai, seuls le propriétaire et les éditeurs de la page peuvent ajouter ou retirer un livrable.</p>
   <div class="card" id="addcard">
     <h3>Ajouter des livrables validés</h3>
-    <input type="file" id="reffiles" accept=".pptx,.docx,.pdf" multiple>
+    <div class="refdrop" id="refdrop">
+      <input type="file" id="reffiles" accept=".pptx,.docx,.pdf" multiple>
+      <label for="reffiles" class="btn">+ Ajouter des fichiers</label>
+      <div class="muted" style="margin-top:8px">PowerPoint, Word ou PDF · plusieurs à la fois · ou glissez-les ici</div>
+      <ul class="sel" id="refsel" aria-live="polite"></ul>
+    </div>
     <div class="form3">
       <input type="text" id="r-type" placeholder="Type (ex. Étude de marché)" aria-label="Type de livrable">
       <input type="text" id="r-mission" placeholder="Mission / secteur" aria-label="Mission ou secteur">
@@ -970,14 +981,23 @@ function renderRefs(){
   $("#reflist").innerHTML=!storeReady()?`<tr><td colspan="6" class="muted">Base indisponible dans ce navigateur (navigation privée ?).</td></tr>`:REFS.length?REFS.map(r=>`<tr><td>${esc(r.filename)}</td><td>${esc(r.type||"—")}</td><td>${esc(r.mission||"—")}</td><td>${esc(r.year||"—")}</td><td>${esc((r.added||"").slice(0,10))}</td><td>${CAN_EDIT===false?"":`<button class="btn small ghost" data-del="${esc(r._id)}">Retirer</button>`}</td></tr>`).join(""):`<tr><td colspan="6" class="muted">Aucun livrable pour l'instant. Ajoutez des livrables validés ci-dessus.</td></tr>`;
   $("#reflist").querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await delRef(b.dataset.del)}catch(e){b.disabled=false;$("#addmsg").textContent="Suppression refusée : réservée au propriétaire et aux éditeurs."}}));
 }
+let REF_SEL=[];
+function renderRefSel(){$("#refsel").innerHTML=REF_SEL.map((f,i)=>`<li><span>${esc(f.name)} <span class="muted">· ${f.size<1048576?Math.max(1,Math.round(f.size/1024))+" Ko":(f.size/1048576).toFixed(1)+" Mo"}</span></span><button type="button" data-rm="${i}" aria-label="Retirer ${esc(f.name)}">Retirer</button></li>`).join("");
+  $("#refsel").querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>{REF_SEL.splice(+b.dataset.rm,1);renderRefSel()}));
+  $("#addref").textContent=REF_SEL.length>1?`Ajouter ces ${REF_SEL.length} livrables à la base`:"Ajouter à la base"}
+function addRefFiles(list){const ok=/\.(pptx|docx|pdf)$/i;let skipped=0;for(const f of list){if(!ok.test(f.name)){skipped++;continue}if(!REF_SEL.some(x=>x.name===f.name&&x.size===f.size))REF_SEL.push(f)}renderRefSel();$("#addmsg").textContent=skipped?`${skipped} fichier(s) ignoré(s) : formats acceptés .pptx, .docx, .pdf.`:""}
+$("#reffiles").addEventListener("change",ev=>{addRefFiles(ev.target.files);ev.target.value=""});
+{const z=$("#refdrop");["dragenter","dragover"].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.add("over")}));["dragleave","drop"].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.remove("over")}));z.addEventListener("drop",ev=>addRefFiles(ev.dataTransfer.files))}
 $("#addref").addEventListener("click",async()=>{
-  const files=[...$("#reffiles").files]; const m=$("#addmsg"); if(!storeReady()){m.textContent="Base indisponible.";return} if(!files.length){m.textContent="Choisissez au moins un fichier.";return}
-  $("#addref").disabled=true;
+  const files=[...REF_SEL]; const m=$("#addmsg"); if(!storeReady()){m.textContent="Base indisponible.";return} if(!files.length){m.textContent="Choisissez au moins un fichier.";return}
+  $("#addref").disabled=true; const failed=[], done=[];
   for(const f of files){m.textContent="Lecture de "+f.name+"…";
     try{const doc=await parseFile(f.name,await f.arrayBuffer());
       await putRef(refId(f.name,f.size),{filename:f.name,type:$("#r-type").value.trim(),mission:$("#r-mission").value.trim(),year:$("#r-year").value.trim(),added:new Date().toISOString(),lang:doc.lang,outline:doc.sections.filter(s=>s.title).map(s=>s.loc+" : "+s.title).slice(0,120),chunks:chunksOf(doc).slice(0,80)});
-      m.textContent=f.name+" ajouté."}
-    catch(e){m.textContent=f.name+" : "+(e.code==="permission_denied"||/perm/i.test(e.message||"")?"ajout réservé au propriétaire et aux éditeurs de la page.":(e.message||e.code))}}
+      done.push(f.name); m.textContent=f.name+" ajouté."}
+    catch(e){failed.push(f); m.textContent=f.name+" : "+(e.code==="permission_denied"||/perm/i.test(e.message||"")?"ajout réservé au propriétaire et aux éditeurs de la page.":(e.message||e.code))}}
+  REF_SEL=REF_SEL.filter(f=>!files.includes(f)||failed.includes(f));renderRefSel();
+  if(files.length>1&&!failed.length) m.textContent=`${done.length} livrables ajoutés à la base.`;
   $("#addref").disabled=false;
 });
 $("#exportbase").addEventListener("click",async()=>{const m=$("#basemsg");
