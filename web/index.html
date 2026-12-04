@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='28 26.5 104 104'><rect x='28' y='26.5' width='104' height='104' rx='22' fill='%23fff'/><rect x='52' y='53' width='35' height='6' fill='%23F82C3F'/><path d='M105.5 38V75A18.5 18.5 0 0 1 87 93.5M75 77.5A19.5 19.5 0 0 0 75 116.5' fill='none' stroke='%230800A9' stroke-width='5'/></svg>">
 <script>
 /* Standalone site (top-level window): strict Content-Security-Policy, and no framing by another site.
    Inside claude.ai the page runs in Claude's frame, which applies its own policy. */
@@ -38,7 +39,7 @@ h2{font-size:clamp(24px,3vw,32px);color:var(--blue)}h3{font-size:19px}
 a{color:var(--blue)}
 .mast{background:var(--band);color:#fff;padding:22px max(5vw,16px) 0}
 .mast .row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;max-width:1240px;margin:auto}
-.mark{width:46px;height:46px;flex:none}
+.mark{width:46px;height:46px;flex:none}.locklogo{width:72px;height:72px;display:block;margin:0 0 6px -8px}
 .mast h1{font-size:clamp(26px,3.6vw,40px);margin:0;color:#fff}
 .mast p{margin:2px 0 0;opacity:.85;font-size:15px}
 nav{display:flex;flex-wrap:wrap;gap:4px;max-width:1240px;margin:18px auto 0}
@@ -103,7 +104,7 @@ label.chk input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;color:var(--mute);font-weight:600}
 .scroll{overflow-x:auto}
-input[type=text],select,textarea{width:100%;font:16px Raleway,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+input[type=text],input[type=password],select,textarea{width:100%;display:block;font:16px Raleway,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
 textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
 .form3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 @media(max-width:700px){.form3{grid-template-columns:minmax(0,1fr)}}
@@ -123,7 +124,7 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
 <body>
 <header class="mast">
   <div class="row">
-    <svg class="mark" viewBox="0 0 46 46" aria-hidden="true"><rect x="9" y="8" width="13" height="4" rx="2" fill="#F82C3F"/><path d="M30 8v18a10 10 0 0 1-17 7" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M13 21a10 10 0 0 0-1 5" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>
+    <svg class="mark" viewBox="28 26.5 104 104" role="img" aria-label="Logo IJC"><rect x="28" y="26.5" width="104" height="104" rx="20" fill="#fff"/><rect x="52" y="53" width="35" height="6" fill="#F82C3F"/><path d="M105.5 38V75A18.5 18.5 0 0 1 87 93.5M75 77.5A19.5 19.5 0 0 0 75 116.5" fill="none" stroke="#0800A9" stroke-width="5"/></svg>
     <div><h1>Pré-relecture IA des livrables</h1><p>ICHEC Junior Consult · première couche de contrôle avant le PM, la Qualité et les alumni</p></div>
   </div>
   <nav aria-label="Sections">
@@ -136,6 +137,7 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
 <main>
 <section id="lock" aria-labelledby="locktitle">
   <div class="card">
+    <svg class="locklogo" viewBox="28 26.5 104 104" role="img" aria-label="Logo IJC"><rect x="52" y="53" width="35" height="6" fill="#F82C3F"/><path d="M105.5 38V75A18.5 18.5 0 0 1 87 93.5M75 77.5A19.5 19.5 0 0 0 75 116.5" fill="none" stroke="#0800A9" stroke-width="5"/></svg>
     <h2 id="locktitle">Accès réservé</h2>
     <p>Cet outil est réservé à l'équipe IJC. Entrez le code d'accès qui vous a été communiqué.</p>
     <form id="lockform">
@@ -861,6 +863,16 @@ function toPlainText(R){
   return L.join("\n");
 }
 
+const LOGO_SVG=px=>`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="28 26.5 104 104"><rect x="52" y="53" width="35" height="6" fill="#F82C3F"/><path d="M105.5 38V75A18.5 18.5 0 0 1 87 93.5M75 77.5A19.5 19.5 0 0 0 75 116.5" fill="none" stroke="#0800A9" stroke-width="5"/></svg>`;
+async function logoPng(px){try{const img=new Image();img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(LOGO_SVG(px));await img.decode();
+  const c=document.createElement("canvas");c.width=c.height=px;c.getContext("2d").drawImage(img,0,0,px,px);
+  const b=await new Promise(r=>c.toBlob(r,"image/png"));return b?new Uint8Array(await b.arrayBuffer()):null}catch(e){return null}}
+function pdfLogo(pdf,x0,y0,size){   // the IJC logo drawn as vectors (same geometry as the SVG)
+  const s=size/104,X=u=>x0+(u-28)*s,Y=v=>y0+(v-26.5)*s,k=.5523;
+  pdf.setFillColor(248,44,63);pdf.rect(X(52),Y(53),35*s,6*s,"F");
+  pdf.setDrawColor(8,0,169);pdf.setLineWidth(5*s);pdf.setLineCap("butt");
+  let r=18.5*s;pdf.lines([[0,37*s],[0,k*r,(k-1)*r,r,-r,r]],X(105.5),Y(38),[1,1],"S");
+  r=19.5*s;pdf.lines([[-k*r,0,-r,r-k*r,-r,r],[0,k*r,r-k*r,r,r,r]],X(75),Y(77.5),[1,1],"S")}
 async function reportDocx(R){
   const M=reportModel(R), W="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
   const t=s=>String(s??"").split("\n").map(x=>`<w:t xml:space="preserve">${xmlEsc(x)}</w:t>`).join("<w:br/>");
@@ -872,7 +884,9 @@ async function reportDocx(R){
   const grid=`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${B}</w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${cols.map(c=>`<w:gridCol w:w="${c}"/>`).join("")}</w:tblGrid>`
     +`<w:tr><w:trPr><w:tblHeader/></w:trPr>${["Critère","Note","Commentaire"].map((h,k)=>cell(cols[k],para(run(h,{b:true,color:"FFFFFF"}),{after:0}),"0800A9")).join("")}</w:tr>`
     +R.criteria.map(c=>`<w:tr>${cell(cols[0],para(run(c.label+(c.auto?" (auto)":""),{b:true}),{after:0}))}${cell(cols[1],para(run(c.score.toFixed(1)+" / 5",{b:true,color:c.score>=3.5?"0F7A4A":c.score>=2.5?"C26A00":"F82C3F"}),{after:0}))}${cell(cols[2],para(run(c.why||"—"),{after:0}))}</w:tr>`).join("")+`</w:tbl>`;
+  const logo=await logoPng(240), E=640080;
   const body=[
+    ...(logo?[`<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${E}" cy="${E}"/><wp:docPr id="1" name="Logo IJC"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="logo-ijc.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${E}" cy="${E}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`]:[]),
     para(run("Pré-relecture IA"),{style:"Title"}),
     para(run(R.file,{color:"5D5C7A"})),
     para([run(`Score qualité : ${R.score}/100   `,{b:true,sz:16,color:"0800A9"}),run(M.status,{b:true,sz:16,color:R.ready?"0F7A4A":"F82C3F"})],{shd:"F3F3FB",after:60}),
@@ -892,16 +906,17 @@ async function reportDocx(R){
         ...(i.suggestion?[para([run("→ ",{b:true,color:"F82C3F"}),run(i.suggestion,{color:"142057"})],{ind:240,after:200})]:[])])]),
     para(run("Pré-relecture automatique : elle ne remplace ni le PM, ni la Qualité, ni les alumni.",{i:true,color:"5D5C7A",sz:9}))
   ].join("");
-  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const H=(id,name,sz,color,lvl,extra="")=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/>${extra}<w:spacing w:before="${lvl===0?320:220}" w:after="120"/><w:outlineLvl w:val="${lvl}"/></w:pPr><w:rPr><w:b/><w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Raleway" w:hAnsi="Raleway" w:eastAsia="Raleway" w:cs="Raleway"/><w:sz w:val="21"/><w:lang w:val="fr-BE"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
     +`<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`
     +`<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:spacing w:after="40"/></w:pPr><w:rPr><w:b/><w:color w:val="0800A9"/><w:sz w:val="48"/></w:rPr></w:style>`
     +H("Heading1","heading 1",30,"0800A9",0,`<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="F82C3F"/></w:pBdr>`)+H("Heading2","heading 2",24,"142057",1)+`</w:styles>`;
   const zip=new JSZip();
-  zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+  zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
   zip.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
-  zip.file("word/_rels/document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  zip.file("word/_rels/document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${logo?`<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo-ijc.png"/>`:""}</Relationships>`);
+  if(logo) zip.file("word/media/logo-ijc.png",logo);
   zip.file("word/document.xml",doc); zip.file("word/styles.xml",styles);
   return zip.generateAsync({type:"blob",compression:"DEFLATE"});
 }
@@ -920,7 +935,7 @@ function reportPdf(R){
     const lh=size*.42; for(const l of pdf.splitTextToSize(pdfSafe(s),CW-indent)){ensure(lh);pdf.text(l,MG+indent,y+lh*.78);y+=lh} y+=gap};
   const h1=s=>{ensure(18);y+=3;text(s,{size:14,style:"bold",color:BLUE,gap:.5});pdf.setDrawColor(...PINK);pdf.setLineWidth(.5);pdf.line(MG,y,MG+CW,y);y+=4};
   const h2=s=>{ensure(14);y+=1.5;text(s,{size:11.5,style:"bold",color:[20,32,87],gap:1.2})};
-  header();
+  header(); pdfLogo(pdf,PW-MG-17,14,17);
   text("Pré-relecture IA",{size:22,style:"bold",color:BLUE,gap:1}); text(R.file,{color:MUTE,gap:4});
   // score block
   ensure(30); pdf.setFillColor(243,243,251); pdf.roundedRect(MG,y,CW,26,3,3,"F");
