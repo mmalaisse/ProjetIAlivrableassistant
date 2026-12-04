@@ -6,6 +6,29 @@ Word, PDF) avant leur validation par le PM, le département Qualité et les alum
 > L'IA ne remplace ni le PM, ni la Qualité, ni les alumni : elle filtre les erreurs
 > d'inattention et prépare la relecture humaine, qui peut alors se concentrer sur le fond.
 
+## 🚀 Utiliser l'outil (gratuit, sans installation)
+
+**👉 [Ouvrir l'AI Quality Assistant](https://claude.ai/artifact/WPDchy8vxZn6LGvGaZRAp2)**
+
+La version en ligne est la page [`web/index.html`](web/index.html), hébergée par Claude (claude.ai). Elle est **gratuite de A à Z** :
+
+- pas de serveur, de clé API, de base de données ni d'abonnement à payer ;
+- le livrable est lu **dans le navigateur** : il n'est jamais envoyé sur un serveur IJC et n'est pas conservé ;
+- l'analyse par Claude passe par le **compte Claude de la personne qui utilise la page** (un compte gratuit suffit, dans la limite de ses quotas) ;
+- la base des livrables de référence est stockée avec la page. Seuls le propriétaire et les éditeurs peuvent la modifier, et les autres utilisateurs la lisent.
+
+| | Version en ligne (`web/`) | Version Python (`app.py`) |
+|---|---|---|
+| Coût | Gratuit | Clé API Anthropic payante + hébergement |
+| Orthographe | Claude | LanguageTool |
+| Comparaison aux anciens livrables | Recherche lexicale (BM25) | Embeddings + Qdrant |
+| Livrable annoté | Word (commentaires) et PowerPoint (post-its) | Word, PowerPoint et PDF |
+| Accès | Lien partagé depuis claude.ai | Mot de passe |
+
+Pour donner l'accès à l'équipe, ouvrez la page puis passez par **Partager**. Pour la base de référence, ajoutez les livrables validés depuis l'onglet « Base de référence ».
+
+La version Python, décrite ci-dessous, reste disponible pour un usage intensif ou auto-hébergé.
+
 ## Le problème
 
 - Les PM essaient de terminer les livrables **une semaine à l'avance** pour solliciter les
