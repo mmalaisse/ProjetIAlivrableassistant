@@ -144,7 +144,9 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
         <div data-p="proxy"><label class="fld">Adresse du serveur IJC<input type="text" id="ai-proxy-url" placeholder="https://ijc-ia.exemple.workers.dev" autocomplete="off"></label>
           <label class="fld">Code équipe<input type="password" id="ai-team" autocomplete="off"></label></div>
         <div data-p="gemini"><label class="fld">Clé API Gemini · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">obtenir une clé gratuite</a><input type="password" id="ai-gemini-key" autocomplete="off"></label>
-          <label class="fld">Modèle<input type="text" id="ai-gemini-model" placeholder="gemini-flash-latest"></label></div>
+          <label class="fld">Modèle<input type="text" id="ai-gemini-model" placeholder="gemini-flash-latest" list="gemini-models"></label>
+          <datalist id="gemini-models"><option value="gemini-flash-latest"><option value="gemini-flash-lite-latest"><option value="gemini-pro-latest"></datalist>
+          <p class="note">Laisser vide : Gemini Flash, puis Flash Lite automatiquement si le quota gratuit est atteint.</p></div>
         <div data-p="openai"><label class="fld">Adresse de l'API<input type="text" id="ai-oa-url" placeholder="https://api.groq.com/openai/v1"></label>
           <label class="fld">Clé API<input type="password" id="ai-oa-key" autocomplete="off"></label>
           <label class="fld">Modèle<input type="text" id="ai-oa-model" placeholder="llama-3.3-70b-versatile"></label></div>
@@ -452,13 +454,17 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 async function httpJSON(url,opts,label,onWait){
   for(let a=0;a<4;a++){
     let r; try{r=await fetch(url,opts)}catch(e){const err=new Error(label+" injoignable (réseau, adresse ou blocage du navigateur).");err.network=true;throw err}
-    if((r.status===429||r.status===503)&&a<3){const w=(a+1)*20;onWait?.(`${label} : limite de requêtes atteinte, nouvel essai dans ${w} s…`);await sleep(w*1000);continue}
+    if(r.status===429||r.status===503){
+      const t=await r.text();
+      // a daily quota will not come back in a minute: stop at once so the caller can switch model
+      if(r.status===429&&/per ?day|perday|daily|RequestsPerDay/i.test(t)||a===3){const err=new Error(`${label} : quota gratuit atteint (HTTP ${r.status}).`);err.status=r.status;err.daily=true;throw err}
+      const w=(a+1)*20;onWait?.(`${label} : limite de requêtes atteinte, nouvel essai dans ${w} s…`);await sleep(w*1000);continue}
     const t=await r.text(); let j=null; try{j=JSON.parse(t)}catch(e){}
     if(!r.ok){const m=(j&&(j.error?.message||(typeof j.error==="string"?j.error:"")))||t.slice(0,200);const err=new Error(`${label} : ${m} (HTTP ${r.status})`);err.status=r.status;throw err}
     if(!j) throw new Error(label+" : réponse illisible.");
     return j;
   }
-  throw new Error(label+" : trop de requêtes, réessayez dans une minute.");
+  const err=new Error(label+" : trop de requêtes, réessayez dans une minute.");err.status=429;throw err;
 }
 function makeClaude(sample){return {id:"claude",label:"Claude",ask:async(p,tier)=>{const r=await sample(p,{modelTier:tier==="complex"?"complex":"default"});return {text:r.text,truncated:r.truncated}}}}
 function makeGemini(key,model){
@@ -469,6 +475,8 @@ function makeGemini(key,model){
     return {text:(c.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join(""),truncated:c.finishReason==="MAX_TOKENS"}};
   return {id:"gemini",get label(){return "Gemini ("+m+")"},ask:async(p,tier,onWait)=>{
     try{return await call(p,onWait)}catch(e){
+      if(e.status===429&&!/lite/.test(m)){   // free quota of the main model used up: the Lite model has larger free quotas
+        onWait?.(`Quota gratuit de ${m} atteint : bascule sur le modèle Gemini Lite…`); m="gemini-flash-lite-latest"; return call(p,onWait)}
       if(e.status!==404) throw e;   // model name retired: pick the newest "gemini-X-flash" available to this key
       const l=await httpJSON(`${G}?pageSize=200`,{headers:{"x-goog-api-key":key}},"Gemini");
       const names=(l.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
