@@ -33,6 +33,9 @@ class Section(BaseModel):
     has_table: bool = False
     has_page_number: bool | None = None  # only known for some formats
     runs: list[TextRun] = Field(default_factory=list)
+    off_slide: list[str] = Field(default_factory=list)  # shapes outside the slide area
+    is_divider: bool = False  # section divider slide (few words, no visual)
+    layout: str = ""
 
 
 class ParsedDocument(BaseModel):

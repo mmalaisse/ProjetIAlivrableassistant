@@ -29,7 +29,7 @@ from pptx.util import Pt as PPt
 ROOT = Path(__file__).resolve().parent.parent
 REF = ROOT / "samples" / "references"
 TODO = ROOT / "samples" / "a_relire"
-NAVY = PRGB(0x1F, 0x38, 0x64)
+NAVY = PRGB(0x08, 0x00, 0xA9)  # bleu IJC
 
 
 def _logo_png() -> bytes:
@@ -49,11 +49,23 @@ def _logo_file() -> Path:
 # PowerPoint helpers
 # --------------------------------------------------------------------------- #
 
-def _slide(prs, title, bullets, font="Montserrat", size=16, color=None, source=None):
+LOGO: Path | None = None  # small logo added top-right on content slides
+
+
+def _small_logo(slide, prs):
+    if LOGO:
+        slide.shapes.add_picture(str(LOGO), prs.slide_width - Inches(0.9), Inches(0.2),
+                                 height=Inches(0.4))
+
+
+def _slide(prs, title, bullets, font="Raleway", size=16, color=None, source=None,
+           logo=True):
     s = prs.slides.add_slide(prs.slide_layouts[1])
+    if logo:
+        _small_logo(s, prs)
     s.shapes.title.text = title
     for r in s.shapes.title.text_frame.paragraphs[0].runs:
-        r.font.name = "Montserrat"
+        r.font.name = "Raleway"
         r.font.color.rgb = NAVY
     body = s.placeholders[1].text_frame
     body.clear()
@@ -69,7 +81,7 @@ def _slide(prs, title, bullets, font="Montserrat", size=16, color=None, source=N
         tb = s.shapes.add_textbox(Inches(0.5), Inches(6.9), Inches(9), Inches(0.4))
         r = tb.text_frame.paragraphs[0].add_run()
         r.text = source
-        r.font.name = "Montserrat"
+        r.font.name = "Raleway"
         r.font.size = PPt(12)
     return s
 
@@ -81,16 +93,18 @@ def _cover(prs, title, subtitle, logo: Path | None):
     for shape in (s.shapes.title, s.placeholders[1]):
         for p in shape.text_frame.paragraphs:
             for r in p.runs:
-                r.font.name = "Montserrat"
+                r.font.name = "Raleway"
     if logo:
         s.shapes.add_picture(str(logo), Inches(0.4), Inches(0.3), height=Inches(0.8))
 
 
-def _chart_slide(prs, title, cats, values, source=None):
+def _chart_slide(prs, title, cats, values, source=None, logo=True):
     s = prs.slides.add_slide(prs.slide_layouts[5])
+    if logo:
+        _small_logo(s, prs)
     s.shapes.title.text = title
     for r in s.shapes.title.text_frame.paragraphs[0].runs:
-        r.font.name = "Montserrat"
+        r.font.name = "Raleway"
     data = CategoryChartData()
     data.categories = cats
     data.add_series("Valeur", values)
@@ -100,7 +114,7 @@ def _chart_slide(prs, title, cats, values, source=None):
         tb = s.shapes.add_textbox(Inches(0.5), Inches(6.6), Inches(9), Inches(0.4))
         r = tb.text_frame.paragraphs[0].add_run()
         r.text = source
-        r.font.name = "Montserrat"
+        r.font.name = "Raleway"
         r.font.size = PPt(12)
 
 
@@ -112,7 +126,7 @@ def _add_slide_numbers(prs):
         tb = s.shapes.add_textbox(Inches(9.2), Inches(7.0), Inches(0.6), Inches(0.4))
         r = tb.text_frame.paragraphs[0].add_run()
         r.text = str(i + 1)
-        r.font.name = "Montserrat"
+        r.font.name = "Raleway"
         r.font.size = PPt(12)
 
 
@@ -120,8 +134,13 @@ def _add_slide_numbers(prs):
 # Reference deliverables (good examples)
 # --------------------------------------------------------------------------- #
 
+def _widescreen(prs):
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    return prs
+
+
 def reference_pptx(logo: Path):
-    prs = Presentation()
+    prs = _widescreen(Presentation())
     _cover(prs, "Étude de marché — Cosmétiques solides en France",
            "Client fictif : Savonnerie Lumen · Mission 2025 · Livrable final", logo)
     _slide(prs, "Synthèse : un marché de niche en croissance de 12 % par an, porté par les "
@@ -175,8 +194,8 @@ def _docx_style(document, font="Calibri"):
     style.font.size = Pt(11)
     for name in ("Heading 1", "Heading 2", "Title"):
         st = document.styles[name]
-        st.font.name = "Montserrat"
-        st.font.color.rgb = RGBColor(0x1F, 0x38, 0x64)
+        st.font.name = "Raleway"
+        st.font.color.rgb = RGBColor(0x08, 0x00, 0xA9)
 
 
 def reference_docx(logo: Path):
@@ -229,14 +248,14 @@ def reference_docx(logo: Path):
 # --------------------------------------------------------------------------- #
 
 def todo_pptx():
-    prs = Presentation()
+    prs = _widescreen(Presentation())
     _cover(prs, "Étude de marché — Vélos cargo à Lyon",
            "Client fictif : CargoLyon · Livrable intermédiaire", logo=None)  # no logo
     _slide(prs, "Synthèse",
            ["Le marché des vélos cargo à Lyon représente 120 M€ en 2024",
             "La demande est porté par les familles et les artisans",  # grammar
             "CargoLyon doit ouvrir trois nouveaux magasins dès 2025"])
-    _slide(prs, "Contexte",
+    _slide(prs, "Contexte", logo=False, bullets=
            ["CargoLyon est une entreprise de 12 salariés créée en 2019",
             "La mission vise à évaluer le potentiel du marché lyonais",  # spelling
             "Nous avons réalisé 5 entretiens"])
@@ -314,7 +333,9 @@ def todo_pdf():
 def main():
     REF.mkdir(parents=True, exist_ok=True)
     TODO.mkdir(parents=True, exist_ok=True)
+    global LOGO
     logo = _logo_file()
+    LOGO = logo
     reference_pptx(logo)
     reference_docx(logo)
     todo_pptx()

@@ -258,7 +258,7 @@ def test_annotate_pptx():
     prs = Presentation(io.BytesIO(out))
     slides = list(prs.slides)
     assert len(slides) == 7
-    assert "score qualité" in slides[0].shapes[0].text_frame.text
+    assert "Score qualité" in slides[0].shapes[0].text_frame.text
     assert "Contradiction" in slides[5].notes_slide.notes_text_frame.text
     assert any(s.name == "Relecture IA" for s in slides[5].shapes)
 
@@ -271,3 +271,61 @@ def test_annotate_pdf():
     kinds = [a.type[1] for a in pdf[1].annots()]
     assert "Highlight" in kinds
     assert len(list(pdf[0].annots())) >= 2  # summary + document-level issue
+
+
+# ---------------------------------------------------------------- IJC-specific charter
+def _ijc_like_deck() -> bytes:
+    from pptx import Presentation
+    from pptx.util import Inches, Pt
+
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    blank = prs.slide_layouts[6]
+
+    def box(slide, text, x, y, w=6, name=None, size=14):
+        tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(0.5))
+        if name:
+            tb.name = name
+        r = tb.text_frame.paragraphs[0].add_run()
+        r.text = text
+        r.font.name = "Raleway"
+        r.font.size = Pt(size)
+        return tb
+
+    cover = prs.slides.add_slide(blank)
+    box(cover, "Mission fictive", 1, 2, name="Titre 1", size=40)
+    divider = prs.slides.add_slide(blank)
+    box(divider, "Partie 1 : profil", 2, 3, size=40)
+    empty = prs.slides.add_slide(blank)
+    box(empty, "Question sans contenu ?", 0.9, 0.3, name="Title 4", size=24)
+    off = prs.slides.add_slide(blank)
+    box(off, "Type d'entreprise", 0.9, 0.3, w=8, name="Title 4", size=24)
+    box(off, "305 respondents : 72 % en grande entreprise et 20 % en startup selon "
+             "l'enquête", 0.9, 2, w=8)
+    box(off, "Légende qui déborde", 12.5, 6.5, w=3)
+    end = prs.slides.add_slide(blank)
+    box(end, "THANK YOU!", 3, 3, size=60)
+    import io as _io
+    out = _io.BytesIO()
+    prs.save(out)
+    return out.getvalue()
+
+
+def test_ijc_charter_checks():
+    from ijc_quality.parsers import parse_document
+    doc = parse_document("deck.pptx", _ijc_like_deck())
+    assert doc.sections[2].title == "Question sans contenu ?"  # title from shape name
+    assert doc.sections[1].is_divider
+    assert doc.sections[3].off_slide == ["Légende qui déborde"]
+    issues, _ = check_visual(doc)
+    problems = " | ".join(i.problem for i in issues)
+    assert "dépassent du cadre" in problems
+    assert "sans contenu (titre seul) : Slide 3." in problems
+    assert "Logo IJC absent sur 2 slide(s)" in problems  # divider excluded
+    assert "Format de slide" not in problems  # 16:9 is fine
+
+
+def test_prompt_includes_ijc_model():
+    doc, _ = load(PPTX)
+    prompt = build_user_prompt(doc, [], quality_grid())
+    assert "<modele_livrable_ijc>" in prompt and "base de répondants" in prompt.lower()

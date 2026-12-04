@@ -1,6 +1,6 @@
 # 🔎 AI Quality Assistant — Amélioration de la qualité des livrables IJC
 
-Assistant IA qui effectue une **première relecture** des livrables de mission (PowerPoint,
+Assistant IA d'**ICHEC Junior Consult (IJC)** qui effectue une **première relecture** des livrables de mission (PowerPoint,
 Word, PDF) avant leur validation par le PM, le département Qualité et les alumni.
 
 > L'IA ne remplace ni le PM, ni la Qualité, ni les alumni : elle filtre les erreurs
@@ -22,7 +22,7 @@ Word, PDF) avant leur validation par le PM, le département Qualité et les alum
 | **Contradictions & cohérence** | Claude | « 120 M€ » slide 2 vs « 210 M€ » slide 5 ; 45 % + 70 % > 100 % |
 | **Raisonnements fragiles** | Claude | Causalité non démontrée, recommandation qui ne découle pas de l'analyse |
 | **Chiffres à vérifier** | Claude | Chiffre sans source ni année, total incohérent, valeur invraisemblable |
-| **Charte visuelle IJC** | Règles configurables | Police / couleur hors charte, texte < 12 pt, logo absent, graphique sans source, slide trop chargée |
+| **Charte visuelle IJC** | Règles configurables | Police hors Raleway, couleur hors palette IJC (#0800A9, #F82C3F…), texte < 12 pt, logo IJC absent, format autre que 16:9, graphique sans base de répondants, éléments qui débordent de la slide, slides vides |
 | **Pistes d'amélioration** | Claude | Reformulations, visuels, éléments à ajouter |
 
 **Comparaison aux anciens livrables (RAG).** Les livrables validés ajoutés à la base sont
@@ -57,7 +57,8 @@ références de « ce qui est attendu chez IJC ».
 | `app.py` | Interface web, avec 3 pages : relire un livrable, base de livrables (admin), méthode et limites |
 | `ijc_quality/` | Moteur d'analyse, indépendant de l'interface |
 | `config/quality_grid.yaml` | **Grille Qualité** : critères, poids, consignes données à l'IA, seuil « prêt pour relecture » |
-| `config/charte_ijc.yaml` | **Charte visuelle** : polices, couleurs, tailles, logo, sources… |
+| `config/charte_ijc.yaml` | **Charte visuelle** relevée sur un livrable IJC réel : Raleway, palette IJC, 16:9, logo, base de répondants… |
+| `config/livrable_type_ijc.md` | **Livrable type IJC** : structure attendue, règles des analyses d'enquête et style d'insight. Transmis à l'IA à chaque relecture |
 | `config/dictionnaire.txt` | Mots ignorés par le correcteur (jargon, noms de clients) |
 | `scripts/ingest.py` | Import en masse d'anciens livrables dans la base |
 | `scripts/generate_samples.py` | Génère des livrables **fictifs** de démonstration |
@@ -94,7 +95,8 @@ Le guide pas à pas est dans [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md). Il fa
 ## Adapter l'outil à IJC
 
 - **Grille Qualité** : modifier `config/quality_grid.yaml` avec les PM et la Qualité. Les consignes (`guidance`) sont transmises telles quelles à l'IA, sans code à toucher.
-- **Charte** : remplacer les valeurs d'exemple de `config/charte_ijc.yaml` par la vraie charte IJC (polices, codes couleur).
+- **Charte** : `config/charte_ijc.yaml` reprend la charte observée sur un livrable IJC réel (Raleway, bleu #0800A9, rose #F82C3F, 16:9). Elle est à faire valider par la Qualité.
+- **Livrable type** : compléter `config/livrable_type_ijc.md`, qui décrit la structure et le style attendus.
 - **Base de références** : ajouter les anciens livrables validés depuis la page « Base de livrables », avec le mot de passe admin, ou via `python -m scripts.ingest dossier/`.
 - **Protocole de test** sur d'anciens livrables : voir [`docs/PROTOCOLE_TEST.md`](docs/PROTOCOLE_TEST.md).
 

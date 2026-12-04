@@ -167,6 +167,7 @@ def annotate_pptx(data: bytes, report: ReviewReport) -> bytes:
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Emu, Pt
 
+    IJC_BLUE, IJC_RED = RGBColor(0x08, 0x00, 0xA9), RGBColor(0xF8, 0x2C, 0x3F)
     prs = Presentation(io.BytesIO(data))
     slides = list(prs.slides)
     by_slide: dict[int, list[Issue]] = defaultdict(list)
@@ -217,13 +218,29 @@ def annotate_pptx(data: bytes, report: ReviewReport) -> bytes:
     counts = defaultdict(int)
     for i in report.issues:
         counts[i.category] += 1
-    tf.text = (_summary_text(report) + "\n\nRemarques par catégorie : " +
-               ", ".join(f"{CATEGORY_LABELS[c]} : {n}" for c, n in counts.items()) +
-               "\n\n(Slide à supprimer avant envoi — les post-its jaunes sont à droite de "
-               "chaque slide, hors de la zone visible.)")
-    for para in tf.paragraphs:
-        for run in para.runs:
-            run.font.size = Pt(14)
+    status = ("✅ Prêt pour relecture alumni" if report.ready_for_review
+              else "⚠️ À retravailler")
+    paragraphs = [
+        ("Pré-relecture IA", 28, IJC_BLUE, True),
+        (f"Score qualité {report.global_score:.0f}/100 — {status}", 18, IJC_RED, True),
+        (report.readiness_reason, 14, IJC_BLUE, False),
+        (report.summary, 14, None, False),
+        ("Remarques par catégorie : " + ", ".join(
+            f"{CATEGORY_LABELS[c]} : {n}" for c, n in counts.items()), 14, None, False),
+        ("Slide à supprimer avant envoi. Les remarques sont dans les post-its jaunes à "
+         "droite de chaque slide (hors zone visible) et dans les notes. Cette pré-relecture "
+         "ne remplace ni le PM, ni la Qualité, ni les alumni.", 11, None, False),
+    ]
+    for idx, (text, size, color, bold) in enumerate(paragraphs):
+        para = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        para.space_after = Pt(10)
+        run = para.add_run()
+        run.text = text
+        run.font.name = "Raleway"
+        run.font.size = Pt(size)
+        run.font.bold = bold
+        if color:
+            run.font.color.rgb = color
     sld_ids = prs.slides._sldIdLst
     new = list(sld_ids)[-1]
     sld_ids.remove(new)

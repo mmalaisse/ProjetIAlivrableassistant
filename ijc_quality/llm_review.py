@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from .models import Category, CriterionScore, Issue, ParsedDocument, Severity
 from .rag import Reference
-from .settings import Settings, quality_grid
+from .settings import Settings, livrable_type, quality_grid
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +53,8 @@ class LLMReview(BaseModel):
 # Prompt
 # --------------------------------------------------------------------------- #
 
-SYSTEM_PROMPT = """Tu es l'assistant Qualité d'IJC. Les consultants d'IJC réalisent des \
+SYSTEM_PROMPT = """Tu es l'assistant Qualité d'IJC (ICHEC Junior Consult), la \
+Junior-Entreprise de l'ICHEC Brussels Management School. Les consultants d'IJC réalisent des \
 missions de conseil et produisent des livrables (rapports, présentations) qui sont relus \
 par le chef de projet (PM), le département Qualité et des alumni avant d'être présentés au \
 client. Ton rôle est d'effectuer une PREMIÈRE relecture exigeante, pour que les relecteurs \
@@ -64,12 +65,15 @@ Ce que tu analyses :
 - structure : plan, fil conducteur, parties manquantes ou mal placées, titres peu explicites, \
 absence de résumé exécutif ou de prochaines étapes, déséquilibres entre parties ;
 - coherence : contradictions entre deux passages (chiffres, dates, noms, conclusions), \
-terminologie instable, conclusion qui ne découle pas de l'analyse ;
+terminologie instable (segments nommés différemment), mélange de langues (restes de notes \
+de travail dans une autre langue que celle du livrable), intercalaires de section qui ne \
+correspondent pas à leur contenu, conclusion qui ne découle pas de l'analyse ;
 - raisonnement : affirmations non justifiées, causalités non démontrées, généralisations \
 hâtives, hypothèses implicites, recommandations insuffisamment développées ;
-- chiffres : chiffres ou faits à faire vérifier par un humain (sans source, sans année ni \
-unité, calcul incohérent, total qui ne tombe pas juste, valeur invraisemblable ou \
-probablement datée). Tu ne peux pas vérifier toi-même les faits externes : signale-les \
+- chiffres : chiffres ou faits à faire vérifier par un humain (sans source ni base de \
+répondants, sans année ni unité, pourcentage incohérent avec l'effectif, répartition qui ne \
+totalise pas 100 %, devise incohérente, valeur invraisemblable ou probablement datée). \
+Recalcule les pourcentages quand les effectifs sont donnés. Tu ne peux pas vérifier toi-même les faits externes : signale-les \
 pour vérification, ne les déclare pas faux sans preuve interne au document ;
 - suggestion : pistes d'amélioration concrètes (reformulation, visuel, ajout d'un élément).
 
@@ -120,8 +124,13 @@ def _references_block(refs: list[Reference]) -> str:
 
 
 def build_user_prompt(doc: ParsedDocument, refs: list[Reference], grid: dict,
-                      max_chars: int | None = None) -> str:
-    return f"""<grille_qualite>
+                      max_chars: int | None = None, model_doc: str | None = None) -> str:
+    model_doc = livrable_type() if model_doc is None else model_doc
+    return f"""<modele_livrable_ijc>
+{model_doc.strip() or "Non renseigné."}
+</modele_livrable_ijc>
+
+<grille_qualite>
 Note chacun de ces critères de 0 (très insuffisant) à 5 (excellent), avec une justification \
 d'une ou deux phrases :
 {_criteria_block(grid)}

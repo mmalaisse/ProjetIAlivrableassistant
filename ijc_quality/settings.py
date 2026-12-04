@@ -91,6 +91,12 @@ def charte() -> dict:
 
 
 @lru_cache(maxsize=1)
+def livrable_type() -> str:
+    path = CONFIG_DIR / "livrable_type_ijc.md"
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+@lru_cache(maxsize=1)
 def custom_dictionary() -> frozenset[str]:
     path = CONFIG_DIR / "dictionnaire.txt"
     if not path.exists():

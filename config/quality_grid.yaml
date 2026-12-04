@@ -1,11 +1,11 @@
 # ---------------------------------------------------------------------------
-# Grille Qualité IJC — VERSION PAR DÉFAUT (à valider avec les PM et la Qualité)
+# Grille Qualité IJC — version initiale (à valider avec les PM et la Qualité)
 # ---------------------------------------------------------------------------
 # - Chaque critère est noté de 0 à 5.
 # - Le score global (sur 100) est la moyenne pondérée par "weight".
 # - "automatic: true" = critère calculé par des règles (pas par l'IA).
-# - "guidance" est transmis tel quel à Claude : décrivez ce qu'un bon livrable
-#   IJC doit respecter. Modifiez librement ce fichier, aucun code à toucher.
+# - "guidance" est transmis tel quel à Claude. Le modèle de livrable IJC
+#   (config/livrable_type_ijc.md) lui est aussi transmis à chaque relecture.
 # ---------------------------------------------------------------------------
 
 readiness:
@@ -26,42 +26,51 @@ criteria:
     label: "Structure et fil conducteur"
     weight: 1.5
     guidance: >
-      Le livrable suit une structure claire : contexte et objectifs de la mission,
-      méthodologie, analyse, recommandations, prochaines étapes. Chaque partie
-      annonce son message principal (titres "messages" plutôt que titres
-      "thèmes"). Il y a un résumé exécutif. Les transitions sont logiques.
+      Le livrable suit la structure IJC : couverture, équipe, périmètre, contexte et
+      mission (objectif client, question clé, mission IJC), approche méthodologique,
+      parties annoncées par des intercalaires cohérents, slides d'analyse, synthèse /
+      recommandations, prochaines étapes (livrable final), slide de fin. Les titres
+      sont des titres-messages quand c'est possible. Pas de slide vide ni de doublon
+      involontaire. Tenir compte du type de livrable : un livrable intermédiaire peut
+      ne pas encore contenir de recommandations, mais doit l'annoncer.
 
   - id: coherence
     label: "Cohérence et absence de contradictions"
     weight: 1.5
     guidance: >
-      Les chiffres, dates, noms et affirmations sont identiques d'une partie à
-      l'autre. Les conclusions ne contredisent pas l'analyse. La terminologie
-      est stable.
+      Chiffres, bases de répondants, dates et noms identiques d'une slide à l'autre.
+      Segments et programmes nommés de façon homogène. Une seule langue dans tout le
+      livrable (pas de reste de notes de travail dans une autre langue). Les
+      commentaires ne contredisent pas les graphiques. Intercalaires de section
+      cohérents avec leur contenu.
 
   - id: raisonnement
-    label: "Rigueur du raisonnement"
+    label: "Rigueur du raisonnement et qualité des insights"
     weight: 2.0
     guidance: >
-      Chaque affirmation importante est justifiée (données, sources, entretiens).
-      Pas de généralisation hâtive, de lien de causalité non démontré ni de
-      recommandation qui ne découle pas de l'analyse. Les hypothèses sont
-      explicites.
+      Chaque graphique est accompagné d'un insight (constat chiffré + interprétation +
+      implication pour le client), pas d'une simple paraphrase. Pas de généralisation
+      sur de petits échantillons, pas de causalité non démontrée, comparaisons entre
+      segments valides (bases comparables). Les recommandations découlent des
+      constats.
 
   - id: sources
-    label: "Chiffres et sources"
+    label: "Chiffres, bases et sources"
     weight: 1.5
     guidance: >
-      Les chiffres clés sont sourcés (source + année), les unités et périmètres
-      sont précisés, les calculs sont vérifiables. Les données datées ou
-      surprenantes doivent être signalées pour vérification.
+      Chaque graphique indique sa base de répondants ou sa source. Les pourcentages
+      sont exacts (cohérents avec les effectifs), les répartitions totalisent ~100 %
+      (sauf choix multiples signalés), unités et devises homogènes, décimales
+      cohérentes. Les chiffres surprenants ou non vérifiables sont signalés.
 
   - id: recommandations
     label: "Recommandations actionnables"
     weight: 1.5
     guidance: >
-      Les recommandations sont concrètes, priorisées, réalistes pour le client
-      et accompagnées de prochaines étapes (qui, quoi, quand).
+      Recommandations concrètes, priorisées (court terme / long terme), réalistes
+      pour le client et reliées aux constats chiffrés. Pour un livrable
+      intermédiaire sans recommandations : noter sur la qualité des pistes et des
+      prochaines étapes annoncées.
 
   - id: charte
     label: "Respect de la charte visuelle IJC"
@@ -69,4 +78,5 @@ criteria:
     automatic: true
     guidance: >
       Calculé automatiquement à partir des contrôles définis dans
-      config/charte_ijc.yaml (polices, couleurs, tailles, logo, sources...).
+      config/charte_ijc.yaml (police Raleway, couleurs IJC, tailles, logo, format
+      16:9, base de répondants sous les graphiques, éléments hors slide...).

@@ -55,16 +55,17 @@ def check_visual(doc: ParsedDocument, rules: dict | None = None) -> tuple[list[I
 
     # ---- fonts ------------------------------------------------------------ #
     cfg = rules.get("fonts", {})
-    if cfg.get("enabled", True) and cfg.get("allowed"):
+    allowed = (cfg.get("allowed_by_type") or {}).get(doc.file_type) or cfg.get("allowed")
+    if cfg.get("enabled", True) and allowed:
         bad: dict[str, list[str]] = defaultdict(list)
         for s in doc.sections:
             for r in s.runs:
-                if r.font and not _font_ok(r.font, cfg["allowed"]):
+                if r.font and not _font_ok(r.font, allowed):
                     bad[r.font].append(s.location)
         for font, locs in bad.items():
             add(Severity.MINEUR,
                 f"Police hors charte « {font} » utilisée : {_fmt_locations(locs)}.",
-                f"Utiliser une police de la charte : {', '.join(cfg['allowed'])}.",
+                f"Utiliser une police de la charte : {', '.join(allowed)}.",
                 location=locs[0])
 
     # ---- colors ----------------------------------------------------------- #
@@ -102,6 +103,58 @@ def check_visual(doc: ParsedDocument, rules: dict | None = None) -> tuple[list[I
                 "Aucun logo / visuel détecté sur la page de couverture.",
                 "Ajouter le logo IJC (et celui du client si prévu) sur la couverture.",
                 location=cover.location, section_id=cover.id)
+
+    # ---- slide format ----------------------------------------------------- #
+    cfg = rules.get("slide_format", {})
+    ratio = doc.metadata.get("slide_ratio")
+    if cfg.get("enabled", True) and doc.file_type == "pptx" and ratio:
+        expected = float(cfg.get("ratio", 1.78))
+        if abs(ratio - expected) > 0.05:
+            add(Severity.MAJEUR,
+                f"Format de slide non conforme (ratio {ratio}, attendu {expected} soit 16:9).",
+                "Repartir du template IJC en 16:9.")
+
+    # ---- logo on each content slide --------------------------------------- #
+    cfg = rules.get("logo", {})
+    if (cfg.get("enabled", True) and cfg.get("on_each_slide") and doc.file_type == "pptx"
+            and len(doc.sections) > 3):
+        missing = [s.location for s in doc.sections[1:-1]
+                   if not s.is_divider and not s.has_picture]
+        if missing:
+            add(Severity.MINEUR,
+                f"Logo IJC absent sur {len(missing)} slide(s) de contenu : "
+                f"{_fmt_locations(missing)}.",
+                "Ajouter le petit logo IJC en haut à droite (ou repartir du template).",
+                location=missing[0])
+
+    # ---- content outside the slide ---------------------------------------- #
+    cfg = rules.get("off_slide", {})
+    if cfg.get("enabled", True) and doc.file_type == "pptx":
+        for s in doc.sections:
+            if s.off_slide:
+                names = ", ".join(f"« {n} »" for n in s.off_slide[:4])
+                add(Severity.MAJEUR,
+                    f"{len(s.off_slide)} élément(s) dépassent du cadre de la slide ({names}) : "
+                    "ils seront coupés ou invisibles en présentation et à l'export PDF.",
+                    "Repositionner ces éléments dans la slide ou les supprimer.",
+                    location=s.location, section_id=s.id)
+
+    # ---- empty content slides --------------------------------------------- #
+    cfg = rules.get("empty_slides", {})
+    if cfg.get("enabled", True) and doc.file_type == "pptx" and len(doc.sections) > 2:
+        empty = []
+        for s in doc.sections[1:-1]:
+            body = s.text.replace(s.title, "", 1) if s.title else s.text
+            if (not s.is_divider and not s.has_chart and not s.has_table
+                    and len(body.split()) <= 5):
+                empty.append(s)
+        if empty:
+            sev = Severity.MAJEUR if len(empty) >= 3 else Severity.MINEUR
+            add(sev,
+                f"{len(empty)} slide(s) sans contenu (titre seul) : "
+                f"{_fmt_locations([s.location for s in empty], 8)}.",
+                "Compléter ces slides (graphique + message clé) ou les retirer avant envoi.",
+                location=empty[0].location, section_id=empty[0].id)
 
     # ---- page numbers ----------------------------------------------------- #
     cfg = rules.get("page_numbers", {})

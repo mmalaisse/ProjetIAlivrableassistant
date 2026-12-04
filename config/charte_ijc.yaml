@@ -1,40 +1,72 @@
 # ---------------------------------------------------------------------------
-# Charte visuelle IJC — VALEURS D'EXEMPLE À REMPLACER PAR LA VRAIE CHARTE
+# Charte visuelle IJC
 # ---------------------------------------------------------------------------
-# Chaque contrôle peut être désactivé avec "enabled: false".
+# Valeurs relevées sur un livrable IJC réel (deck PowerPoint 16:9 réalisé avec
+# think-cell) : police Raleway, bleu IJC #0800A9, rouge/rose IJC #F82C3F,
+# titre en haut à gauche (Raleway Medium 24 pt) souligné d'un trait, petit logo
+# IJC en haut à droite de chaque slide, numéro de slide en bas à droite, base de
+# répondants ("305 respondents") sous le titre des slides d'analyse.
+# À faire valider par le département Qualité. Chaque contrôle peut être
+# désactivé avec "enabled: false".
+# ---------------------------------------------------------------------------
 
 fonts:
   enabled: true
-  # Polices autorisées (comparaison insensible à la casse, préfixe accepté :
-  # "Montserrat" accepte "Montserrat SemiBold").
-  allowed: ["Montserrat", "Calibri", "Arial"]
+  # Comparaison insensible à la casse, par préfixe : "Raleway" accepte
+  # "Raleway Medium", "Raleway ExtraBold"... Le texte sans police explicite
+  # (police du thème) n'est pas contrôlé.
+  allowed: ["Raleway"]
+  # Tolérances par format (ex. notes Word rédigées dans la police par défaut)
+  allowed_by_type:
+    docx: ["Raleway", "Calibri", "Aptos"]
+    pdf: ["Raleway", "Calibri", "Aptos"]
 
 colors:
   enabled: true
-  # Couleurs de la charte en hexadécimal (sans #). Noir/blanc/gris toujours tolérés.
-  palette: ["1F3864", "2E75B6", "F4B183", "000000", "FFFFFF", "404040", "7F7F7F"]
-  # Tolérance de distance RGB (0 = exact, 30 = nuances proches acceptées)
-  tolerance: 30
+  # Palette IJC relevée sur le livrable (sans #). Noir, blanc et gris sont toujours tolérés.
+  palette:
+    - "0800A9"   # bleu IJC (titres, textes principaux)
+    - "F82C3F"   # rouge / rose IJC (accents, chiffres clés)
+    - "E9163C"   # rouge foncé
+    - "142057"   # bleu nuit
+    - "1736B6"   # bleu moyen
+    - "8EC1FF"   # bleu clair
+    - "DBDBDB"   # gris clair
+  tolerance: 30          # distance RGB acceptée (nuances proches)
 
 font_size:
   enabled: true
-  min_body_pt: 10          # taille minimale du texte courant
-  min_pptx_pt: 12          # taille minimale sur une slide (lisibilité en réunion)
+  min_body_pt: 10        # Word / PDF
+  min_pptx_pt: 12        # slides : le corps de texte IJC est en 14 pt minimum
+
+slide_format:
+  enabled: true
+  ratio: 1.78            # 16:9 (13,33 x 7,5 pouces)
 
 logo:
   enabled: true
-  # Le logo IJC doit apparaître sur la page / slide de couverture
-  # (détection : présence d'une image sur la première slide/page).
-  on_cover: true
+  on_cover: true         # logo sur la couverture
+  on_each_slide: true    # petit logo IJC en haut à droite de chaque slide de contenu
+                         # (hors couverture, intercalaires de section et dernière slide)
 
 page_numbers:
-  enabled: true            # numéros de page (Word : champ PAGE en pied de page)
+  enabled: true          # numéro de slide / page sur tout le document
 
 sources_under_charts:
   enabled: true
-  # Toute slide/page avec un graphique ou un tableau doit contenir l'un de ces mots
-  keywords: ["source", "sources", "src :", "d'après", "données :"]
+  # Toute slide/page avec un graphique ou un tableau doit indiquer sa source
+  # ou la base de répondants (convention IJC : "305 respondents").
+  keywords: ["source", "sources", "respondents", "respondent", "répondants",
+             "répondant", "n =", "n=", "d'après", "données :", "base :"]
+
+off_slide:
+  enabled: true          # éléments placés en dehors de la slide (invisibles en présentation)
+
+empty_slides:
+  enabled: true          # slides de contenu sans contenu (titre seul) : à compléter ou supprimer
 
 slide_density:
   enabled: true
-  max_words_per_slide: 120 # au-delà : slide trop chargée
+  # Les slides "insight" IJC comptent ~150 mots (graphique + commentaire) : au-delà
+  # de 170, la slide devient difficile à lire en réunion.
+  max_words_per_slide: 170

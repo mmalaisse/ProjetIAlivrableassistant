@@ -201,17 +201,15 @@ def _parse_pptx(filename: str, data: bytes) -> ParsedDocument:
     from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
 
     prs = Presentation(io.BytesIO(data))
+    sw, sh_ = prs.slide_width or 0, prs.slide_height or 0
+    tol = 914400 // 4  # 1/4 inch tolerance
     sections: list[Section] = []
     for i, slide in enumerate(prs.slides):
-        title = ""
-        try:
-            if slide.shapes.title is not None and slide.shapes.title.has_text_frame:
-                title = slide.shapes.title.text_frame.text.strip()
-        except (AttributeError, KeyError):
-            pass
+        title = _pptx_title(slide)
         lines: list[str] = []
         runs: list[TextRun] = []
         has_picture = has_chart = has_table = has_page_number = False
+        text_shapes = 0
         for shape in _iter_shapes(slide.shapes):
             if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
                 has_picture = True
@@ -235,6 +233,8 @@ def _parse_pptx(filename: str, data: bytes) -> ParsedDocument:
                 if _looks_like_page_number(shape.text_frame.text.strip(), i + 1):
                     has_page_number = True
                     continue
+                if shape.text_frame.text.strip():
+                    text_shapes += 1
                 for para in shape.text_frame.paragraphs:
                     t = "".join(r.text for r in para.runs).strip()
                     if t:
@@ -248,26 +248,79 @@ def _parse_pptx(filename: str, data: bytes) -> ParsedDocument:
                                     color_hex=_hex(r.font.color),
                                 )
                             )
+        # Content placed (partly) outside the slide: invisible in slideshow / PDF export
+        off_slide = []
+        for shape in slide.shapes:
+            if shape.left is None or shape.top is None or not shape.width:
+                continue
+            if (shape.left + shape.width > sw + tol or shape.left < -tol
+                    or shape.top + (shape.height or 0) > sh_ + tol or shape.top < -tol):
+                label = shape.text_frame.text.strip()[:40] if getattr(
+                    shape, "has_text_frame", False) and shape.has_text_frame else ""
+                off_slide.append(label or shape.name)
+        text = "\n".join(lines)
         sections.append(
             Section(
                 id=f"S{i + 1}",
                 location=f"Slide {i + 1}",
                 index=i,
                 title=title,
-                text="\n".join(lines),
+                text=text,
                 has_picture=has_picture,
                 has_chart=has_chart,
                 has_table=has_table,
                 has_page_number=has_page_number,
                 runs=runs,
+                off_slide=off_slide,
+                is_divider=_is_divider(slide, runs, text, text_shapes,
+                                       has_picture or has_chart or has_table),
+                layout=slide.slide_layout.name or "",
             )
         )
     return ParsedDocument(
         filename=filename,
         file_type="pptx",
         sections=sections,
-        metadata={"slide_count": len(sections)},
+        metadata={"slide_count": len(sections),
+                  "slide_ratio": round(sw / sh_, 2) if sh_ else None},
     )
+
+
+def _is_divider(slide, runs: list[TextRun], text: str, text_shapes: int,
+                has_visual: bool) -> bool:
+    """Section divider: a few words in large type (or a title/section layout), no visual."""
+    if has_visual or text_shapes > 2 or not 0 < len(text.split()) <= 10:
+        return False
+    sizes = [r.size_pt for r in runs if r.size_pt]
+    if sizes:
+        return max(sizes) >= 28
+    layout = (slide.slide_layout.name or "").lower()
+    return any(k in layout for k in ("section", "diapositive de titre", "title slide"))
+
+
+def _pptx_title(slide) -> str:
+    """Title placeholder, else a text box named "Title"/"Titre", else the top-most text."""
+    try:
+        if slide.shapes.title is not None and slide.shapes.title.text_frame.text.strip():
+            return " ".join(slide.shapes.title.text_frame.text.split())
+    except (AttributeError, KeyError):
+        pass
+    candidates = []
+    for shape in slide.shapes:
+        if not (getattr(shape, "has_text_frame", False) and shape.has_text_frame):
+            continue
+        text = shape.text_frame.text.strip()
+        if not text or text.isdigit():
+            continue
+        name = (shape.name or "").lower()
+        if name.startswith(("title", "titre")):
+            return " ".join(text.split())
+        candidates.append((shape.top or 0, " ".join(text.split())))
+    if candidates:
+        top, text = min(candidates)
+        if top < 914400 * 1.5:  # within the top 1.5 inch
+            return text[:150]
+    return ""
 
 
 # --------------------------------------------------------------------------- #
