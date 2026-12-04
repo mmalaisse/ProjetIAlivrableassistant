@@ -234,20 +234,32 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
 <!-- ======================= METHODE ======================= -->
 <section id="v-methode" class="view">
   <div class="prose">
-    <h2>Comment fonctionne la pré-relecture</h2>
-    <p>Les PM essaient de terminer les livrables une semaine à l'avance pour solliciter les alumni, qui ne sont pas toujours disponibles. L'outil apporte une première couche de contrôle, pour que la relecture humaine se concentre sur le fond. <b>Il ne remplace ni le PM, ni la Qualité, ni les alumni.</b></p>
-    <table class="stack"><thead><tr><th>Contrôle</th><th>Par</th><th>Exemples</th></tr></thead><tbody>
-      <tr><td>Charte visuelle IJC</td><td>Règles</td><td>Police hors Raleway, couleur hors palette, texte &lt; 12 pt, logo absent, graphique sans base de répondants, élément qui déborde, slide vide</td></tr>
-      <tr><td>Orthographe &amp; grammaire</td><td>Claude, ou LanguageTool hors de claude.ai</td><td>Accords, conjugaisons, coquilles, mots anglais/français mélangés</td></tr>
-      <tr><td>Structure, cohérence, raisonnement, chiffres</td><td>IA (Claude, Gemini…) + grille Qualité + livrable type IJC + base de référence</td><td>Contradiction entre deux slides, pourcentage faux par rapport à l'effectif, insight manquant, recommandation non fondée</td></tr>
+    <h2>Comment ça marche</h2>
+    <ol>
+      <li><b>Déposez le livrable</b> dans « Relire un livrable ». Prenez de préférence le .pptx ou le .docx : vous récupérez le fichier avec les remarques dedans. Avec un PDF, vous n'avez que le rapport.</li>
+      <li><b>Lancez la relecture.</b> Comptez une à deux minutes. Le fichier est lu dans votre navigateur ; seul son texte est envoyé à l'IA.</li>
+      <li><b>Lisez le rapport</b> à l'écran, ou téléchargez-le en Word ou en PDF. Commencez par les remarques critiques.</li>
+      <li><b>Corrigez, relancez si besoin</b>, puis envoyez au PM ou à la Qualité comme d'habitude.</li>
+    </ol>
+    <h3>Ce qui est vérifié</h3>
+    <table class="stack"><thead><tr><th>Quoi</th><th>Par qui</th><th>Exemples de remarques</th></tr></thead><tbody>
+      <tr><td>La charte</td><td>Des règles fixes, sans IA</td><td>Police autre que Raleway, couleur hors palette, texte sous 12 pt, logo manquant, graphique sans base de répondants, élément qui dépasse de la slide, slide vide</td></tr>
+      <tr><td>L'orthographe</td><td>LanguageTool (Claude sur claude.ai)</td><td>Accords, conjugaisons, coquilles, mélange d'anglais et de français</td></tr>
+      <tr><td>Le fond</td><td>L'IA, avec la grille Qualité et les livrables de la base de référence</td><td>Deux slides qui se contredisent, un pourcentage qui ne colle pas avec l'effectif, un insight qui manque, une recommandation qui ne repose sur rien</td></tr>
     </tbody></table>
-    <p class="note">Rapport : à télécharger en Word ou en PDF, lisibles sur ordinateur, tablette et téléphone. Limites : l'IA peut se tromper ou manquer un problème et ne vérifie pas les faits externes. Les « chiffres à vérifier » doivent être contrôlés par un humain. Pour les PDF, le rapport est fourni sans fichier annoté : déposez de préférence le .pptx ou le .docx.</p>
-    <h3>Grille Qualité</h3>
-    <div class="scroll"><table class="stack"><thead><tr><th>Critère</th><th>Poids</th><th>Mode</th></tr></thead><tbody id="gridtable"></tbody></table></div>
+    <h3>À garder en tête</h3>
+    <ul>
+      <li>L'IA se trompe parfois : elle peut signaler un faux problème ou en rater un vrai. Si une remarque vous semble fausse, ignorez-la.</li>
+      <li>Elle ne vérifie pas les sources : les « chiffres à vérifier » sont à contrôler vous-même.</li>
+      <li>Dans le PowerPoint annoté, les post-its sont posés à côté des slides. Supprimez-les avant d'envoyer le fichier.</li>
+    </ul>
+    <h3>Le score</h3>
+    <p>Chaque critère est noté sur 5. Le score est la moyenne pondérée de ces notes, ramenée sur 100.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Critère</th><th>Poids</th><th>Noté par</th></tr></thead><tbody id="gridtable"></tbody></table></div>
     <p class="note" id="readiness"></p>
     <div class="admin-only" id="settingsblock">
-    <h3>Réglages (administrateurs)</h3>
-    <p class="note">Grille Qualité, charte et livrable type au format JSON. Les modifications s'appliquent à toutes les personnes qui utilisent la page.</p>
+    <h3>Réglages (admin)</h3>
+    <p class="note">Ici vous pouvez changer les critères et leur poids, le seuil « prêt », les règles de charte et la description du livrable type. Sur claude.ai, les changements valent pour toute l'équipe ; sur le site public, seulement pour cet appareil.</p>
     <textarea id="cfg" spellcheck="false" aria-label="Réglages JSON"></textarea>
     <div class="actions"><button class="btn small" id="savecfg">Enregistrer les réglages</button><button class="btn small ghost" id="resetcfg">Revenir aux réglages par défaut</button><span class="note" id="cfgmsg"></span></div>
     </div>
@@ -1110,8 +1122,8 @@ $("#importbase").addEventListener("change",async ev=>{const f=ev.target.files[0]
    UI — method & settings
    ====================================================================== */
 function renderMethod(){
-  $("#gridtable").innerHTML=CFG.criteria.map(c=>`<tr><td>${esc(c.label)}</td><td>${esc(c.weight)}</td><td>${c.automatic?"automatique":"IA"}</td></tr>`).join("");
-  $("#readiness").textContent=`« Prêt pour la relecture alumni » si le score est d'au moins ${CFG.readiness.min_global_score}/100 et s'il y a au plus ${CFG.readiness.max_critical_issues} point critique.`;
+  $("#gridtable").innerHTML=CFG.criteria.map(c=>`<tr><td>${esc(c.label)}</td><td>${esc(c.weight)}</td><td>${c.automatic?"règles":"IA"}</td></tr>`).join("");
+  {const n=CFG.readiness.max_critical_issues;$("#readiness").textContent=`Le livrable est « prêt pour la relecture alumni » à partir de ${CFG.readiness.min_global_score}/100, ${n?`avec ${n} remarque${n>1?"s":""} critique${n>1?"s":""} au maximum`:"sans aucune remarque critique"}.`}
   if(document.activeElement!==$("#cfg")) $("#cfg").value=JSON.stringify(CFG,null,2);
 }
 $("#savecfg").addEventListener("click",async()=>{const m=$("#cfgmsg");try{const v=JSON.parse($("#cfg").value);if(!Array.isArray(v.criteria)||!v.charte)throw new Error("criteria et charte sont obligatoires");await saveCfg(v);m.textContent="Réglages enregistrés."}catch(e){m.textContent="Non enregistré : "+(e.message||e.code)}});
