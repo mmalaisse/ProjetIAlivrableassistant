@@ -110,6 +110,10 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
 @media(max-width:700px){.form3{grid-template-columns:minmax(0,1fr)}}
 .muted{color:var(--mute)}.hide{display:none!important}
 body:not(.admin) .admin-only{display:none!important}
+body:not(.pm) .pm-only{display:none!important}body.pm #footpm{display:none}
+.pmval{font-weight:700;color:var(--band)}.pmempty{color:var(--mute);font-style:italic;font-weight:400}.pmnotes{white-space:pre-wrap;line-height:1.55}
+.pmedit{width:100%;border-collapse:collapse}.pmedit td{padding:4px}.pmedit input{width:100%;font:15px Raleway,sans-serif;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.pmhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px}.foot a{color:var(--mute)}body.locked .foot{display:none}
 label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld input,label.fld select{margin-top:4px;font-weight:400}
 .aibox{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
@@ -131,6 +135,7 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
     <a href="#relire" data-v="relire">Relire un livrable</a>
     <a href="#base" data-v="base">Base de référence</a>
     <a href="#methode" data-v="methode">Méthode &amp; réglages</a>
+    <a href="#pm" data-v="pm" class="pm-only">Espace PM</a>
   </nav>
 </header>
 
@@ -265,6 +270,34 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
     </div>
   </div>
 </section>
+<!-- ======================= ESPACE PM ======================= -->
+<section id="v-pm" class="view">
+  <div class="card" id="pm-login" style="max-width:520px">
+    <h2>Espace PM</h2>
+    <p id="pmintro">Infos internes d'IJC réservées aux PM. Entrez votre code PM.</p>
+    <form id="pmform"><label class="fld">Code PM<input type="password" id="pmcode" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+      <button class="btn" id="pmbtn">Ouvrir</button></form>
+    <p class="note" id="pmmsg" aria-live="polite"></p>
+  </div>
+  <div id="pm-on" class="hide">
+    <div class="card">
+      <div class="pmhead"><h2>Espace PM</h2><span class="note" id="pmupdated"></span></div>
+      <p class="note">Confidentiel. Ne recopiez pas ces infos dans un livrable, un mail client ou sur GitHub. Elles ne sont jamais envoyées à l'IA.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Information</th><th>Valeur</th><th>Commentaire</th></tr></thead><tbody id="pmtable"></tbody></table></div>
+      <h3 style="margin-top:22px">Notes</h3><div class="pmnotes" id="pmnotes"></div>
+      <div class="actions"><button class="btn small ghost admin-only" id="pmedit">Modifier</button><button class="btn small ghost" id="pmoff">Quitter l'espace PM</button></div>
+      <p class="note" id="pmeditnote"></p>
+    </div>
+    <div class="card hide" id="pm-editor" style="margin-top:20px">
+      <h3>Modifier l'espace PM</h3>
+      <div class="scroll"><table class="pmedit"><thead><tr><th>Information</th><th>Valeur</th><th>Commentaire</th><th></th></tr></thead><tbody id="pmrows"></tbody></table></div>
+      <button class="btn small ghost" id="pmaddrow">+ Ajouter une ligne</button>
+      <label class="fld">Notes<textarea id="pmnotesin" rows="8"></textarea></label>
+      <div class="actions"><button class="btn small" id="pmsave">Enregistrer</button><button class="btn small ghost" id="pmcancel">Annuler</button></div>
+      <p class="note" id="pmsavemsg" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
 <!-- ======================= ADMIN ======================= -->
 <section id="v-admin" class="view">
   <div class="card" style="max-width:520px">
@@ -280,7 +313,7 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
   </div>
 </section>
 </main>
-<footer class="foot hide" id="foot"><a href="#admin">Espace admin</a></footer>
+<footer class="foot hide" id="foot"><span id="footpm"><a href="#pm">Espace PM</a> · </span><a href="#admin">Espace admin</a></footer>
 
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/pdf.min.js"></script>
@@ -663,16 +696,19 @@ async function unlockKey(code,box){
 function startLocked(key){AI=makeGemini(key,SITE.geminiModel);updateAiUi();document.body.classList.remove("locked");$("#relockrow").classList.remove("hide");route()}
 function setupLock(){
   const box=SITE.locked, saved=LS.get("ijc-unlocked");
-  if(saved&&saved.ct===box.ct&&saved.key){startLocked(saved.key);return}   // a new key or code invalidates the saved one
+  if(saved&&saved.key&&(saved.ct===box.ct||saved.ct===SITE.locked_pm?.ct)){startLocked(saved.key);return}   // a new key or code invalidates the saved one
   document.body.classList.add("locked"); setTimeout(()=>$("#lockcode").focus(),50);
 }
 $("#lockform").addEventListener("submit",async ev=>{ev.preventDefault();const m=$("#lockmsg"),btn=$("#lockbtn");btn.disabled=true;m.textContent="Vérification…";
-  try{await throttle();const key=await unlockKey($("#lockcode").value,SITE.locked);FAILS=0;
-    if($("#lockremember").checked) LS.set("ijc-unlocked",{ct:SITE.locked.ct,key}); else localStorage.removeItem?.("ijc-unlocked");
-    $("#lockcode").value="";m.textContent="";startLocked(key)}
+  try{await throttle();const code=$("#lockcode").value;let box=SITE.locked,key,pmKey=null;
+    try{key=await unlockKey(code,box)}
+    catch(e){if(!SITE.locked_pm)throw e;box=SITE.locked_pm;key=await unlockKey(code,box);pmKey=await unlockKey(code,SITE.pm)}   // PM code: tool + Espace PM
+    FAILS=0;
+    if($("#lockremember").checked) LS.set("ijc-unlocked",{ct:box.ct,key}); else localStorage.removeItem?.("ijc-unlocked");
+    $("#lockcode").value="";m.textContent="";startLocked(key);if(pmKey)await pmEnter(pmKey)}
   catch(e){FAILS++;m.textContent=window.crypto?.subtle?"Code incorrect.":"Ce navigateur ne peut pas déverrouiller l'outil : ouvrez le site en https."}
   btn.disabled=false});
-$("#relock").addEventListener("click",()=>{try{localStorage.removeItem("ijc-unlocked")}catch(e){}AI=null;updateAiUi();$("#relockrow").classList.add("hide");document.body.classList.add("locked")});
+$("#relock").addEventListener("click",()=>{try{localStorage.removeItem("ijc-unlocked")}catch(e){}pmLeave();AI=null;updateAiUi();$("#relockrow").classList.add("hide");document.body.classList.add("locked")});
 
 /* ======================================================================
    Input validation: settings and reference bases may come from an imported file
@@ -704,7 +740,7 @@ const sanitizeRef=r=>({filename:_str(r?.filename,200),type:_str(r?.type,100),mis
    changing the base and the settings by mistake; each person's changes only affect their own device.
    ====================================================================== */
 const isAdmin=()=>document.body.classList.contains("admin");
-function setAdmin(on){document.body.classList.toggle("admin",!!on);$("#admin-login").classList.toggle("hide",!!on);$("#admin-on").classList.toggle("hide",!on);renderRefs();renderMethod();$("#cfg").readOnly=!on}
+function setAdmin(on){document.body.classList.toggle("admin",!!on);if(typeof PMDATA!=="undefined"&&PMDATA)renderPm();$("#admin-login").classList.toggle("hide",!!on);$("#admin-on").classList.toggle("hide",!on);renderRefs();renderMethod();$("#cfg").readOnly=!on}
 async function pbkdf2(code,salt,iter){const b=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(normCode(code)),"PBKDF2",false,["deriveBits"]);
   const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:b(salt),iterations:iter,hash:"SHA-256"},base,256));
@@ -717,6 +753,53 @@ $("#adminform").addEventListener("submit",async ev=>{ev.preventDefault();const m
     FAILS=0;try{sessionStorage.setItem("ijc-admin",box.hash)}catch(e){}$("#admincode").value="";m.textContent="";setAdmin(true)}
   catch(e){m.textContent="Vérification impossible : "+(e.message||e)}finally{btn.disabled=false}});
 $("#adminoff").addEventListener("click",()=>{try{sessionStorage.removeItem("ijc-admin")}catch(e){}setAdmin(false);$("#adminmsg").textContent="Mode admin désactivé."});
+
+/* ======================================================================
+   Espace PM: confidential figures, encrypted in pm-data.json with a content key
+   that only the PM code unlocks (site-config "pm"). The key is kept for this tab only.
+   Never sent to the AI. Editing needs the PM space open AND the admin mode.
+   ====================================================================== */
+let PMKEY=null, PMDATA=null, PMNOTICE="";
+const b64d=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)), b64e=u=>btoa(String.fromCharCode(...u));
+const sanitizePm=v=>({updated:_str(v?.updated,40)||null,figures:_arr(v?.figures,f=>({label:_str(f?.label,200),value:_str(f?.value,300),note:_str(f?.note,600)}),100),notes:_str(v?.notes,20000)});
+async function pmEnter(k){
+  PMKEY=await crypto.subtle.importKey("raw",b64d(k),"AES-GCM",false,["encrypt","decrypt"]);
+  try{sessionStorage.setItem("ijc-pm",k)}catch(e){}
+  document.body.classList.add("pm");$("#pm-login").classList.add("hide");$("#pm-on").classList.remove("hide");
+  try{const r=await fetch("pm-data.json",{cache:"no-store"});if(!r.ok)throw new Error("pm-data.json introuvable");const box=await r.json();
+    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(box.iv)},PMKEY,b64d(box.ct));PMDATA=sanitizePm(JSON.parse(new TextDecoder().decode(pt)))}
+  catch(e){PMDATA=sanitizePm({});PMNOTICE="Le contenu n'a pas pu être lu ("+(e.message||"il a été chiffré avec un autre code PM")+").";}
+  renderPm()}
+function pmLeave(){PMKEY=null;PMDATA=null;PMNOTICE="";try{sessionStorage.removeItem("ijc-pm")}catch(e){}document.body.classList.remove("pm");
+  $("#pmtable").innerHTML="";$("#pmnotes").textContent="";$("#pmrows").innerHTML="";$("#pmnotesin").value="";$("#pm-editor").classList.add("hide");
+  $("#pm-on").classList.add("hide");$("#pm-login").classList.remove("hide")}
+function renderPm(){if(!PMDATA)return;const d=PMDATA;
+  $("#pmupdated").textContent=d.updated?"Mis à jour le "+new Date(d.updated).toLocaleDateString("fr-BE",{day:"numeric",month:"long",year:"numeric"}):"Pas encore rempli";
+  $("#pmtable").innerHTML=d.figures.length?d.figures.map(f=>`<tr><td>${esc(f.label)}</td><td>${f.value?`<span class="pmval">${esc(f.value)}</span>`:'<span class="pmempty">à compléter</span>'}</td><td>${esc(f.note)}</td></tr>`).join(""):'<tr><td colspan="3" class="pmempty">Aucune information pour l\'instant.</td></tr>';
+  $("#pmnotes").textContent=d.notes||"—";
+  $("#pmeditnote").textContent=PMNOTICE||(isAdmin()?"":"Pour modifier ces infos, il faut aussi le mode admin.")}
+function pmRow(f={label:"",value:"",note:""}){const tr=document.createElement("tr");
+  for(const k of ["label","value","note"]){const td=document.createElement("td"),i=document.createElement("input");i.value=f[k];i.dataset.k=k;i.maxLength=k==="note"?600:k==="value"?300:200;td.append(i);tr.append(td)}
+  const td=document.createElement("td"),b=document.createElement("button");b.className="btn small ghost";b.type="button";b.textContent="Retirer";b.onclick=()=>tr.remove();td.append(b);tr.append(td);$("#pmrows").append(tr)}
+$("#pmform").addEventListener("submit",async ev=>{ev.preventDefault();const m=$("#pmmsg"),btn=$("#pmbtn");
+  if(!SITE.pm){m.textContent="L'espace PM n'est pas configuré sur cette version.";return}
+  btn.disabled=true;m.textContent="Vérification…";
+  try{await throttle();const k=await unlockKey($("#pmcode").value,SITE.pm);FAILS=0;$("#pmcode").value="";m.textContent="";await pmEnter(k)}
+  catch(e){FAILS++;m.textContent="Code PM incorrect."}finally{btn.disabled=false}});
+$("#pmoff").addEventListener("click",()=>{pmLeave();location.hash="#relire"});
+$("#pmedit").addEventListener("click",()=>{if(!isAdmin()||!PMDATA)return;$("#pmrows").innerHTML="";PMDATA.figures.forEach(pmRow);if(!PMDATA.figures.length)pmRow();
+  $("#pmnotesin").value=PMDATA.notes;$("#pmsavemsg").textContent="";$("#pm-editor").classList.remove("hide");$("#pm-editor").scrollIntoView({behavior:"smooth"})});
+$("#pmaddrow").addEventListener("click",()=>pmRow());
+$("#pmcancel").addEventListener("click",()=>$("#pm-editor").classList.add("hide"));
+$("#pmsave").addEventListener("click",async()=>{const m=$("#pmsavemsg");if(!isAdmin()||!PMKEY)return;
+  const figures=[...$("#pmrows").children].map(tr=>Object.fromEntries([...tr.querySelectorAll("input")].map(i=>[i.dataset.k,i.value.trim()]))).filter(f=>f.label||f.value);
+  const data=sanitizePm({updated:new Date().toISOString(),figures,notes:$("#pmnotesin").value});
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},PMKEY,new TextEncoder().encode(JSON.stringify(data))));
+  try{await saveFile("pm-data.json",JSON.stringify({format:"ijc-pm",version:1,iv:b64e(iv),ct:b64e(ct)}));
+    PMDATA=data;renderPm();$("#pm-editor").classList.add("hide");
+    PMNOTICE="Fichier pm-data.json téléchargé (chiffré). Pour que les PM voient la mise à jour : sur GitHub, ouvrez le dossier web/ du dépôt, « Add file » > « Upload files », déposez ce fichier puis « Commit changes ». Il est chiffré : il peut aller sur GitHub sans risque.";renderPm()}
+  catch(e){m.textContent=saveErr(e)}});
 
 /* ======================================================================
    AI calls (Claude in claude.ai, otherwise the configured engine)
@@ -1141,7 +1224,7 @@ $("#resetcfg").addEventListener("click",async()=>{const m=$("#cfgmsg");try{await
 /* ======================================================================
    Routing + capabilities
    ====================================================================== */
-function route(){const v=(location.hash||"#relire").slice(1);const ok=["relire","base","methode","admin"].includes(v)?v:"relire";
+function route(){const v=(location.hash||"#relire").slice(1);const ok=["relire","base","methode","admin","pm"].includes(v)?v:"relire";
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+ok));
   document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok)&&a.setAttribute("aria-current","page"))}
 addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
@@ -1155,6 +1238,8 @@ addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
     try{await IDB.open();await loadLocal()}catch(e){renderRefs()}
     $("#foot").classList.toggle("hide",!SITE.admin?.hash);
     if(SITE.admin?.hash){let s0=null;try{s0=sessionStorage.getItem("ijc-admin")}catch(e){}setAdmin(s0===SITE.admin.hash)}else setAdmin(true);   // no admin code configured: personal use
+    if(!SITE.pm){$("#footpm").remove()}
+    else{let k=null;try{k=sessionStorage.getItem("ijc-pm")}catch(e){}if(k)pmEnter(k).catch(()=>pmLeave())}
     if(SITE.locked?.ct){setupLock();return}
     $("#aicard").classList.remove("hide"); fillAiForm(); AI=engineFrom(aiSettings()); updateAiUi(); return;
   }
@@ -1162,6 +1247,7 @@ addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
   db=d; downloads=dl; AI=s?makeClaude(s):null;
   if(u){try{CAN_EDIT=await u.canEdit()}catch(e){CAN_EDIT=null}}
   setAdmin(CAN_EDIT!==false);
+  $("#footpm")?.remove(); $("#pmform").classList.add("hide"); $("#pmintro").textContent="L'espace PM se trouve sur le site IJC (version avec codes d'accès).";
   if(CAN_EDIT===false){$("#addcard").innerHTML='<p class="note">Seuls le propriétaire et les éditeurs de cette page peuvent ajouter des livrables de référence.</p>';$("#savecfg").parentElement.classList.add("hide");$("#cfg").readOnly=true;$("#importlbl").classList.add("hide")}
   if(!downloads)$("#exportbase").classList.add("hide");
   updateAiUi();
