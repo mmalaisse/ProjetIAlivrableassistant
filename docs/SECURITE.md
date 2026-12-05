@@ -10,7 +10,7 @@ ou de clé.
 | Code | Pour qui | Ce qu'il permet | Où il est stocké |
 |---|---|---|---|
 | **Code d'accès** | tous les membres IJC | utiliser l'outil (relire un livrable) | nulle part en clair : il sert à déchiffrer la clé Gemini (AES-GCM, PBKDF2 600 000 itérations) |
-| **Code admin** | responsables Qualité / PM | ajouter, exporter, retirer des livrables de la base ; modifier la grille et la charte ; importer des réglages | seule une empreinte PBKDF2 est publiée dans `web/site-config.json` |
+| **Code admin** | les admins désignés par IJC | ajouter, exporter, retirer des livrables de la base ; modifier la grille et la charte ; importer des réglages | seule une empreinte PBKDF2 est publiée dans `web/site-config.json` |
 
 Les codes ne sont jamais dans le dépôt. Pour en changer :
 
