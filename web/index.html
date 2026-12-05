@@ -109,6 +109,7 @@ textarea{min-height:240px;font:13px/1.5 ui-monospace,Menlo,monospace}
 .form3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
 @media(max-width:700px){.form3{grid-template-columns:minmax(0,1fr)}}
 .muted{color:var(--mute)}.hide{display:none!important}
+body.booting main,body.booting nav,body.booting footer{visibility:hidden}
 body:not(.admin) .admin-only{display:none!important}
 .foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;font-size:14px}.foot a{color:var(--mute)}body.locked .foot{display:none}
 label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld input,label.fld select{margin-top:4px;font-weight:400}
@@ -121,7 +122,8 @@ label.fld{display:block;margin:10px 0;font-weight:600;font-size:14px}label.fld i
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body class="booting">
+<noscript><style>main,nav,footer{display:none!important}</style><p style="max-width:640px;margin:40px auto;padding:0 20px;font:16px sans-serif">Cet outil nécessite JavaScript. Activez-le dans votre navigateur pour y accéder.</p></noscript>
 <header class="mast">
   <div class="row">
     <svg class="mark" viewBox="28 26.5 104 104" role="img" aria-label="Logo IJC"><rect x="28" y="26.5" width="104" height="104" rx="20" fill="#fff"/><rect x="52" y="53" width="35" height="6" fill="#F82C3F"/><path d="M105.5 38V75A18.5 18.5 0 0 1 87 93.5M75 77.5A19.5 19.5 0 0 0 75 116.5" fill="none" stroke="#0800A9" stroke-width="5"/></svg>
@@ -1146,7 +1148,7 @@ function route(){const v=(location.hash||"#relire").slice(1);const ok=["relire",
   document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===ok)&&a.setAttribute("aria-current","page"))}
 addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
 
-(async()=>{
+(async()=>{try{
   // claude.ai injects window.claude; give it a moment before deciding we run elsewhere
   for(let k=0;k<10&&!(window.claude&&window.claude.use);k++) await sleep(100);
   const c=window.claude; IN_CLAUDE=!!(c&&typeof c.use==="function"); ORTHO_LT=!IN_CLAUDE;
@@ -1170,7 +1172,7 @@ addEventListener("hashchange",route); route(); renderMethod(); renderRefs();
   const timer=setTimeout(()=>{if(!REFS.length)$("#refcount").textContent="Base de référence : vide ou lente à charger"},10000);
   db.collection("refs").onSnapshot(snap=>{clearTimeout(timer);REFS=snap.docs.map(x=>({...x.data(),_id:x.id}));renderRefs()},()=>{clearTimeout(timer);renderRefs()});
   db.doc("config/settings").onSnapshot(snap=>{try{const j=snap&&snap.exists&&snap.data()?.json;CFG=cfgFrom(j?JSON.parse(j):null)}catch(e){CFG=structuredClone(DEFAULTS)}renderMethod()},()=>{});
-})();
+}finally{document.body.classList.remove("booting")}})();   // the tool shows only once the access check is done
 }
 </script>
 </body>
