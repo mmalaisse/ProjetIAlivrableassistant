@@ -13,19 +13,5 @@
     "iter": 600000,
     "salt": "tGWO/RfbR+lmgmjs+kvLCw==",
     "hash": "RsWyEXpwZTGVgt61SUQxuOnJv+EJUquRzP7hZuWDzzI="
-  },
-  "locked_pm": {
-    "kdf": "PBKDF2-SHA256",
-    "iter": 600000,
-    "salt": "t/zbcJSyDWPoLf7u2cYJMg==",
-    "iv": "x3GL+ErGu4rRcE2W",
-    "ct": "Vs0aoPuJTFeq2SRo6Rl6XA6lAtPULGVBejjcTOFJEHxLOWeC7603JVwjnL8EB+vh4TABPZghkIxISWc2sPut7a0NWr5n"
-  },
-  "pm": {
-    "kdf": "PBKDF2-SHA256",
-    "iter": 600000,
-    "salt": "r/UkfByS6aAZrlLI2zKyMQ==",
-    "iv": "+Q0a+rTTuyLzD1/l",
-    "ct": "dohhadm56bgbqVaRZdMky6XndXQKNb/lI2K/357Z5ZKXbZvDd+9b7ymIHFrs2CQRm6PB+686czIOW9y7"
   }
 }

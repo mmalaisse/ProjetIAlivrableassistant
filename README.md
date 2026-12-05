@@ -20,7 +20,7 @@ Les deux versions sont la même page, [`web/index.html`](web/index.html). Elles 
 - le **rapport** se télécharge en **Word** ou en **PDF**, lisibles sur téléphone et tablette, avec le **livrable annoté** (commentaires Word, post-its PowerPoint) ;
 - sur le site public, l'orthographe est vérifiée par **LanguageTool**, gratuitement et sans clé ; l'analyse de fond passe par **Gemini** (clé gratuite) ou par le **serveur IJC** ([`worker/ijc-ai-proxy.js`](worker/ijc-ai-proxy.js), Cloudflare gratuit), qui cache la clé derrière un code équipe ;
 - la base des livrables de référence s'**exporte et s'importe** dans un fichier, à partager en interne mais jamais sur GitHub.
-- le site public est **protégé par trois codes** : membres (relire), PM (relire + Espace PM confidentiel), admin (base et réglages) (voir [docs/SECURITE.md](docs/SECURITE.md)).
+- le site public est **protégé par deux codes** : un code d'accès pour les membres, un code admin pour gérer la base et les réglages (voir [docs/SECURITE.md](docs/SECURITE.md)).
 
 Toutes les étapes de mise en ligne sont décrites dans [`docs/MISE_EN_LIGNE_GRATUITE.md`](docs/MISE_EN_LIGNE_GRATUITE.md). La version Python, décrite ci-dessous, reste disponible pour un usage auto-hébergé.
 

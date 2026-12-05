@@ -5,53 +5,35 @@ Ce document résume les tests d'attaque menés sur le site public
 place et les risques qui restent. À relire à chaque changement de code d'accès
 ou de clé.
 
-## Les trois codes
+## Les deux codes
 
 | Code | Pour qui | Ce qu'il permet | Où il est stocké |
 |---|---|---|---|
-| **Code membres** | tous les membres IJC | relire un livrable | nulle part en clair : il sert à déchiffrer la clé Gemini (AES-GCM, PBKDF2 600 000 itérations) |
-| **Code PM** | les PM | relire un livrable **et** ouvrir l'Espace PM (chiffre d'affaires, rémunérations, notes internes) | nulle part en clair : il déchiffre la clé Gemini et la clé du contenu de l'Espace PM |
-| **Code admin** | responsables Qualité / bureau | gérer la base de référence et les réglages ; avec le code PM, modifier l'Espace PM | seule une empreinte PBKDF2 est publiée dans `web/site-config.json` |
+| **Code d'accès** | tous les membres IJC | utiliser l'outil (relire un livrable) | nulle part en clair : il sert à déchiffrer la clé Gemini (AES-GCM, PBKDF2 600 000 itérations) |
+| **Code admin** | responsables Qualité / PM | ajouter, exporter, retirer des livrables de la base ; modifier la grille et la charte ; importer des réglages | seule une empreinte PBKDF2 est publiée dans `web/site-config.json` |
 
 Les codes ne sont jamais dans le dépôt. Pour en changer :
 
 ```bash
-# nouveaux codes membres, PM et admin
+# nouveau code d'accès ET nouveau code admin (la clé Gemini est re-chiffrée)
 GEMINI_API_KEY=... node scripts/lock_key.mjs
-# seulement un nouveau code PM, en gardant le contenu de l'Espace PM
-GEMINI_API_KEY=... CODES=pm OLD_PM_CODE=<ancien code PM> node scripts/lock_key.mjs
-# seulement un nouveau code admin
-CODES=admin node scripts/lock_key.mjs
+# garder le code d'accès, changer seulement le code admin
+ADMIN_ONLY=1 node scripts/lock_key.mjs
 # choisir les codes soi-même
-GEMINI_API_KEY=... ACCESS_CODE=... PM_CODE=... ADMIN_CODE=... node scripts/lock_key.mjs
+GEMINI_API_KEY=... ACCESS_CODE=... ADMIN_CODE=... node scripts/lock_key.mjs
 ```
 
-Puis committer `web/site-config.json` (et `web/pm-data.json` si le code PM a
-changé). Changez le code membres quand un membre quitte l'association, le code
-PM quand un PM quitte son rôle, le code admin quand un responsable change.
+Puis committer `web/site-config.json`. Changez le code d'accès quand un membre
+quitte l'association, le code admin quand un responsable change.
 
-Le code PM se tape directement à l'écran d'accès, ou dans « Espace PM » en bas
-de page. Le mode admin et l'Espace PM restent ouverts jusqu'à la fermeture de
-l'onglet.
-
-## Espace PM
-
-- Le contenu est dans `web/pm-data.json`, **chiffré** (AES-GCM). Sans le code
-  PM, le fichier est illisible, même s'il est public sur GitHub.
-- Pour le modifier : code PM + mode admin, bouton « Modifier », puis
-  « Enregistrer ». Le site télécharge un nouveau `pm-data.json` chiffré, à
-  déposer dans le dossier `web/` du dépôt (GitHub > « Add file » > « Upload
-  files » > « Commit changes »).
-- Ces informations ne sont jamais envoyées à l'IA.
-- Limite : un PM qui a le code peut évidemment recopier ce qu'il lit. Ne mettez
-  dans l'Espace PM que ce que tous les PM peuvent voir.
+L'espace admin est accessible par le lien « Espace admin » en bas de page
+(`#admin`). Le mode admin dure jusqu'à la fermeture de l'onglet.
 
 ## Tests d'attaque (avant → après)
 
 | Test | Avant | Après |
 |---|---|---|
 | A. Accéder à l'outil, à la base ou aux réglages sans code | bloqué | bloqué |
-| A'. Lire l'Espace PM avec le code membres ou admin, ou en téléchargeant `pm-data.json` | — | bloqué (contenu chiffré) |
 | B. Un membre (sans code admin) ajoute, exporte ou supprime des livrables, ou modifie les réglages | **possible** | bloqué (fonctions masquées et refusées dans le code) |
 | C. Fichier piégé (nom HTML, injection dans le texte) et réponse IA piégée (XSS) | bloqué | bloqué |
 | D. Import d'une base piégée qui écrase la grille de notation | **réglages écrasés** | livrables importés, réglages ignorés (sauf admin, et toujours validés) |
